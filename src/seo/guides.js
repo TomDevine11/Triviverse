@@ -39,9 +39,10 @@ export const GUIDES = {
         ],
       },
       {
-        h2: 'Built from real football records',
+        h2: 'How the questions are chosen and checked',
         body: [
-          'The questions are not written by hand. They are generated from a single database of football records covering squads, transfers, league appearances and goals, international caps and honours, mostly drawn from Transfermarkt’s data. The same records then check your answers. That is why a loan spell you remember from twenty years ago counts, and why a player who never actually played for a club does not, however much it feels like he should have.',
+          'A good question is one a fan can answer but has to think about, so most possible questions never make it into a game. Football Wordle uses a hand-picked list of 442 famous players. Football 501 uses an edited set of 370 questions, each with at least 25 ways to finish. For Football Pointless we looked at 1,824 possible questions and kept 124.',
+          'Answers are checked against real football records covering squads, transfers, league appearances and goals, international caps and honours, drawn from Transfermarkt. That is why a loan spell you remember from twenty years ago counts, and why a player who never actually played for a club does not, however much it feels like he should have.',
           'Every player who can be an answer clears a recognisability threshold, based on how much he played and where. The games are hard because of the questions, not because of obscure names.',
         ],
       },

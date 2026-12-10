@@ -14,6 +14,9 @@ export const RETIRED = [
   ['/players-who-played-for/*', '/tictactoe'],
   ...['wordle', 'teammates', 'career-path', 'tenable', 'connections', 'football-pointless']
     .map(g => [`/${g}/answers`, `/${g}`]),
+  // 2026-12-10: three generic World Bank lists, replaced by one original article.
+  ...['biggest-and-smallest-countries', 'most-and-least-densely-populated-countries', 'life-expectancy-by-country']
+    .map(a => [`/articles/${a}`, '/articles/do-bigger-countries-have-more-people']),
   ['/es', '/'],
   ['/es/build-your-own-football-darts', '/501'],
   ['/es/england-football-quiz', '/career-path'],

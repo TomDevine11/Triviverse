@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Seo from '../seo/Seo'
 import BrandMark from '../components/BrandMark'
 import GameMotif from '../components/GameMotif'
+import FurtherReading from '../articles/FurtherReading'
 import AdSlot from '../ads/AdSlot'
 import { routeByPath } from '../seo/seoConfig'
 import { useI18n } from '../i18n'
@@ -454,6 +455,8 @@ export default function Hub() {
               ))}
             </div>
           ))}
+
+          <FurtherReading path="/" className="mb-8" />
 
           <h2 className="text-primary font-semibold text-lg mb-3">{t('home.faqHeading')}</h2>
           <dl className="space-y-4">

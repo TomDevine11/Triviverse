@@ -4,6 +4,7 @@
 // crawlable copy from src/geography/seo.js) and adds the routes to the sitemap.
 // Starts from dist/app-shell.html — the untouched Vite template — so nothing of
 // the football pages' head or body leaks in.
+import { articlesForGame, isHub } from '../../src/articles/index.js'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -42,6 +43,8 @@ function body(route) {
   if (route.howTo) h += `<h2>How to play ${esc(route.name)}</h2><ol>${route.howTo.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
   for (const s of route.sections || []) h += `<h2${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.h2)}</h2>${s.body.map(p => `<p>${esc(p)}</p>`).join('')}`
   if (route.faq) h += `<h2>Frequently asked questions</h2><dl>${route.faq.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join('')}</dl>`
+  const articles = articlesForGame(route.path) // mirrors <FurtherReading>
+  if (articles.length) h += `<h2>${isHub(route.path) ? 'From our articles' : 'Further reading'}</h2><ul>${articles.map(a => `<li><a href="/articles/${a.slug}">${esc(a.title)}</a></li>`).join('')}<li><a href="/articles">All articles</a></li></ul>`
   h += `<nav><ul>${GEO_ROUTES.filter(o => o.path !== route.path).map(o => `<li><a href="${o.path}">${esc(o.name)}</a></li>`).join('')}</ul></nav>`
   // Visible, not clipped — see the note on staticBody in scripts/prerender.mjs.
   return `<div style="background:#0b0a14;padding:2rem 1rem;font-family:system-ui,-apple-system,sans-serif">`

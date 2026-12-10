@@ -323,7 +323,7 @@ const BASE_ROUTES = [
     ],
     faq: [
       { q: 'How do I play Football Connections?', a: 'Sixteen footballers hide four groups of four — by club, nationality or trophy. Pick four that belong together and submit; find all four groups within four mistakes.' },
-      { q: 'Is there a new puzzle every day?', a: 'Yes — a fresh Football Connections puzzle is generated each day.' },
+      { q: 'Is there a new puzzle every day?', a: 'Yes. A new Football Connections board goes live at midnight UK time every day, and everyone gets the same one.' },
       { q: 'Does every puzzle have a single solution?', a: 'Yes. Each of the 16 players belongs to exactly one group, so there is always one correct way to solve it.' },
       { q: "Where can I see today's answers?", a: 'When a round ends, every group and its four players are revealed, so you always see the full solution to the day’s puzzle. Unlimited mode lets you play more puzzles and check their answers as often as you like.' },
       { q: 'Is there a Daily and an Unlimited mode?', a: 'Yes. Daily is one shared puzzle a day that tracks your win streak; Unlimited generates random puzzles for endless practice without affecting your stats.' },

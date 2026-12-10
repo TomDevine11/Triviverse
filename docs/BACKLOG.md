@@ -286,3 +286,25 @@ keep the 11 games, the hub, the leaderboards, leagues and the dugout; everything
 - **B-035 done.** National caps and goals lists now come from Transfermarkt's all-time record tables (`npm run scrape:intl-records` → intl-records.generated.json), so England's list has Shilton, Moore, Charlton and Wright. Nine questions changed answers. Players from before our coverage are offered in the guess autocomplete through `extraNames`. Existing questions keep their `daily` flag, so the rotation does not move.
 - **B-037 done, and wider than first logged.** Careers now drop age-group sides and everything before them (Jgd., You/Yout, Y., Aca, U17/U19…), plus reserve and third teams (Castilla, Mestalla, Madrileño, " C", "Res.", "Sevilla Atl."). They are also matched to the right person by Transfermarkt id: the shipped pool had namesakes under famous names, such as "Koke" showing a journeyman's clubs and three different "Rodri"s. 113 of 811 slots were replaced in place by the most recognisable newly qualifying players, so the daily rotation is unchanged except on those slots. Stars with fewer than five real clubs (Messi, Van Dijk, Hakimi) left the pool. `REFRESH_POOL=1` re-selects the pool from scratch, about 1,195 candidates now.
 - Career Path copy said "five guesses". You actually get one guess per club; corrected.
+
+## AdSense, third "low-value content" rejection — 2026-12-10
+
+**Finding (observed):** rejected again on 2026-12-10 with 22 articles live. No technical fault:
+sitemap pages return 200, ads.txt shows Authorised. The home and About pages described the
+questions as "generated" and "not written by hand", which Google's publisher policy on
+automatically generated content warns against, and which was also untrue for most games. No article had an image.
+The prerendered hubs had no link to any article except the index in the footer.
+**Inference:** those, plus anonymous authorship, are the likeliest reasons. Google does not say.
+
+**Shipped (editorial-quality PR):** accurate "how questions are chosen" copy with counts guarded
+by `test/articles.test.js`; a chart or map per article (`npm run article-charts`, run by hand after
+a data refresh that changes an article); three generic geography tables merged into one original
+analysis; every article rechecked against the data, with errors corrected (largest: the four-country title
+list had missed 4 players, including Beckham and Suárez); featured articles on both hubs.
+
+| ID | Title | Class | Value | Source | Effort | Priority | Status |
+|----|-------|-------|-------|--------|--------|----------|--------|
+| B-038 | Tom: apply to Journey by Mediavine (about 8,000 sessions a month from its qualifying countries against a 5,000 minimum, 28–30 days to 2026-12-10). Games sites are not addressed in its published rules | monetisation | revenue without AdSense | monetisation | S | P0 | blocked-on-tom |
+| B-039 | Tom: decide whether to put a named author and short bio on About and the articles, after reading them | user-facing | accountability signal for reviewers and readers | adsense | S | P1 | blocked-on-tom |
+| B-040 | Do not request another AdSense review until the changes are recrawled and Journey has answered. Ads stay OFF | monetisation | avoids a fourth quick rejection | adsense | S | P1 | todo |
+| B-041 | Tom: Terms still says questions are "generated" and Privacy says the site is supported by advertising. Legal text, so his call | user-facing | accuracy | adsense | S | P2 | blocked-on-tom |

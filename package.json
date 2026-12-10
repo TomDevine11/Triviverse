@@ -81,6 +81,7 @@
     "build:milestones": "node scripts/geography/build-milestones.mjs",
     "build:geography-stats": "node scripts/geography/build-stats.mjs",
     "outrank:daily": "jiti scripts/geography/outrank-daily.mjs",
+    "article-charts": "node scripts/articles/charts.mjs",
     "seo-borderline": "node scripts/seo/geo-scorecard.mjs borderline"
   },
   "dependencies": {

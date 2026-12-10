@@ -246,6 +246,33 @@
       "baseline": "New URLs: zero impressions before this date. 16 earlier articles all had GSC impressions by 2026-11-13. AdSense resubmission planned ~2026-12-01.",
       "status": "open",
       "conclusion": null
+    },
+    {
+      "id": "EXP-010",
+      "hypothesis": "Charts, corrected facts and prominent links from both hubs make the articles earn more search visibility than text-and-table pages linked only from an index.",
+      "change": "Chart or map, share image and thumbnail on all 20 articles; featured articles on / and /geography (also in the prerendered HTML, with related articles on game pages); three generic geography articles 301 to a new original analysis; accurate question-selection copy on home and About.",
+      "prs": [],
+      "shippedAt": "2026-12-10",
+      "targets": {
+        "pages": [
+          "/articles",
+          "/articles/do-bigger-countries-have-more-people",
+          "/articles/premier-league-record-goalscorer-for-every-club",
+          "/articles/players-who-won-the-league-in-the-most-countries",
+          "/articles/longest-overland-journey-most-borders"
+        ],
+        "queries": [
+          "premier league record goalscorer for each club",
+          "players who won the league in most countries",
+          "longest overland journey",
+          "do bigger countries have more people"
+        ]
+      },
+      "metric": "impressions",
+      "expected": "up",
+      "baseline": "All articles together: 60 Google clicks in the 28 days to 2026-12-10.",
+      "status": "open",
+      "conclusion": null
     }
   ]
 }

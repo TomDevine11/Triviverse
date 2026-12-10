@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { ARTICLES, CATEGORIES } from '../src/articles/content/index.js'
-import { ARTICLE_LINKS } from '../src/articles/index.js'
+import { FIGURES } from '../src/articles/content/figures.js'
+import { ARTICLE_LINKS, articlesForGame } from '../src/articles/index.js'
+import { RETIRED } from '../src/seo/retired.js'
+import { famousPlayers } from '../src/data/famousPlayers.js'
+import { TENABLE_QUESTIONS, TENABLE_DAILY_QUESTIONS } from '../src/data/tenable.js'
 import { indexableRoutes } from '../src/seo/seoConfig.js'
 import { GEO_ROUTES } from '../src/geography/seo.js'
 
@@ -44,6 +48,50 @@ describe('articles', () => {
   it('no prerendered page hides its guide in a clipped box', () => {
     for (const f of ['scripts/prerender.mjs', 'scripts/geography/prerender.mjs']) {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/clip:rect\(0,0,0,0\)/)
+    }
+  })
+
+  it('every article has a chart, a phone chart, a share image, alt text and a caption', () => {
+    const sizes = JSON.parse(readFileSync('src/articles/content/figures.generated.json', 'utf8'))
+    const slugs = ARTICLES.map(a => a.slug).sort()
+    expect(Object.keys(FIGURES).sort()).toEqual(slugs)
+    expect(Object.keys(sizes).sort()).toEqual(slugs)
+    for (const s of slugs) {
+      expect(FIGURES[s].alt.length, s).toBeGreaterThan(40)
+      expect(FIGURES[s].caption, s).toBeTruthy()
+      for (const f of [`public/article-img/${s}.webp`, `public/article-img/${s}-m.webp`, `public/og/articles/${s}.png`]) expect(existsSync(f), f).toBe(true)
+    }
+  })
+
+  it('both hubs show a full set of featured articles', () => {
+    expect(articlesForGame('/')).toHaveLength(4)
+    expect(articlesForGame('/geography')).toHaveLength(4)
+  })
+
+  it('retired article URLs redirect to an article that exists', () => {
+    const slugs = new Set(ARTICLES.map(a => `/articles/${a.slug}`))
+    for (const [from, to] of RETIRED.filter(([f]) => f.startsWith('/articles/'))) {
+      expect(slugs.has(from), from).toBe(false)
+      expect(slugs.has(to), to).toBe(true)
+    }
+  })
+
+  // The hub, About and the "how it is made" article state how many questions each
+  // game has. If a pool changes size, change the copy in those three places.
+  it('the question counts quoted in the copy are still true', () => {
+    const json = f => JSON.parse(readFileSync(f, 'utf8'))
+    const pointless = json('src/data/pointless/questions.generated.json').meta
+    expect(famousPlayers.length).toBe(442)
+    expect(json('src/data/football501/daily.curated.generated.json').sequence.length).toBe(370)
+    expect([pointless.candidates, pointless.eligible, pointless.shipped]).toEqual([1824, 140, 124])
+    expect([TENABLE_QUESTIONS.length, TENABLE_DAILY_QUESTIONS.length]).toEqual([99, 66])
+    expect(json('src/geography/data/milestones.generated.json').meta.count).toBe(172)
+    expect(json('src/geography/data/postcards.generated.json').meta.count).toBe(133)
+  })
+
+  it('the site never describes its questions as auto-generated', () => {
+    for (const f of ['src/seo/guides.js', 'public/about/index.html', 'src/articles/content/football.js']) {
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(/not written by hand|questions are generated|is written by hand/i)
     }
   })
 })
