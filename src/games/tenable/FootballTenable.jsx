@@ -384,7 +384,7 @@ export default function FootballTenable() {
             <div
               key={rank}
               style={{ width: `${rungWidth(rank)}%`, minWidth: '13rem' }}
-              className={`relative flex items-center gap-2 rounded-lg border px-3 py-2 overflow-hidden transition-colors ${
+              className={`tenable-rung relative flex items-center gap-2 rounded-lg border px-3 py-2 overflow-hidden transition-colors ${
                 wasFound
                   ? 'border-[color-mix(in_srgb,var(--accent)_50%,transparent)] bg-card'
                   : displayAnswer

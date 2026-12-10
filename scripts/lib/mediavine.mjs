@@ -12,10 +12,14 @@ const NO_ADS = new Set(['404.html', 'privacy.html', 'terms.html', 'contact.html'
 // The tag exactly as the Mediavine dashboard gives it.
 const tag = id => `<script type="text/javascript" async="async" data-noptimize="1" data-cfasync="false" src="//scripts.scriptwrapper.com/tags/${id}.js"></script>`
 
+// Mediavine's "Update Privacy Settings" footer button is black, which is invisible
+// on our background. Visitors must be able to find it to change their consent.
+const style = '<style>.consumer-privacy-footer-btn{color:#a78bfa!important;text-decoration:underline}</style>'
+
 // `file` is the page's path inside dist, after route files are flattened.
 export function withMediavine(html, file, id = MEDIAVINE_SITE_ID) {
   if (!id || NO_ADS.has(file) || html.includes('scripts.scriptwrapper.com')) return html
-  return html.replace('</head>', `${tag(id)}\n</head>`)
+  return html.replace('</head>', `${tag(id)}\n${style}\n</head>`)
 }
 
 // Mediavine hosts and updates our ads.txt; it recommends a 301 over a copy.

@@ -202,16 +202,17 @@ export default function FootballWordle() {
       <ModeToggle mode={mode} onChange={onModeChange} className="mt-1 mb-4" />
 
       {/* Hint card (or the locked-daily banner once today's round is finished) */}
-      <div className="w-full max-w-lg mb-5">
+      <div className="wordle-hint w-full max-w-lg mb-5">
         <div className="bg-card border border-border-strong border-l-4 border-l-accent rounded-xl px-4 py-3">
           <div className="text-[0.55rem] font-black tracking-[0.18em] text-accent-bright">{(mode === 'daily' ? t('common.daily') : t('common.unlimited')).toUpperCase()}{dailyLocked ? ` · ${t('common.complete')}` : ''}</div>
           <div className="text-primary font-bold text-sm mt-0.5">{dailyLocked ? t('common.dailyDone') : mode === 'daily' ? t('wordle.guessToday') : t('wordle.guessAny')}</div>
-          <div className="text-muted text-xs mt-0.5">{dailyLocked ? t('common.comeBackTomorrow') : t('wordle.hint', { n: answer.length, max: MAX_GUESSES })}</div>
+          <div className="wordle-hint-sub text-muted text-xs mt-0.5">{dailyLocked ? t('common.comeBackTomorrow') : t('wordle.hint', { n: answer.length, max: MAX_GUESSES })}</div>
         </div>
       </div>
 
-      {/* Grid — responsive: tiles shrink to fit long surnames on any screen */}
-      <div className="w-full flex flex-col items-center gap-1.5 mb-6 mx-auto" style={{ maxWidth: `${Math.min(answer.length * 3.5, 30)}rem` }}>
+      {/* Grid — responsive: tiles shrink to fit long surnames on any screen, and on short
+          screens so the keyboard stays in view above the ad bar (never below 2.1rem) */}
+      <div className="wordle-grid w-full flex flex-col items-center gap-1.5 mb-6 mx-auto" style={{ maxWidth: `min(${Math.min(answer.length * 3.5, 30)}rem, calc(${answer.length} * max(2.1rem, (100dvh - var(--ad-bar) - 23.5rem) / 6) + ${(answer.length - 1) * 0.375}rem))` }}>
         {Array.from({ length: MAX_GUESSES }).map((_, rowIdx) => {
           const guess = guesses[rowIdx]
           const isCurrent = rowIdx === guesses.length && phase === 'playing'
