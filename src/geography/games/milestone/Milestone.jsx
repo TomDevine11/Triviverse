@@ -275,7 +275,7 @@ export default function Milestone() {
 
         {/* ── the map + action bar ── */}
         <section className="flex-1 min-h-0 flex flex-col gap-2.5">
-          <div className={`pc-map-card relative flex-1 min-h-[13rem] rounded-2xl border overflow-hidden ${pending ? 'border-[color-mix(in_srgb,var(--accent)_45%,#3a3654)]' : 'border-border-strong'}`}>
+          <div className={`pc-map-card relative flex-1 min-h-[10.5rem] rounded-2xl border overflow-hidden ${pending ? 'border-[color-mix(in_srgb,var(--accent)_45%,#3a3654)]' : 'border-border-strong'}`}>
             <PinMap guess={guess} answer={submitted ? [question.lat, question.lon] : null} km={result?.km} locked={submitted}
               animateReveal={fresh} home={question.view} resetKey={`${mode}:${question.id}`} minW={MIN_W} revealMinW={REVEAL_MIN_W}
               answerLabel={submitted ? question.a.split(/[,(]/)[0].trim() : null}

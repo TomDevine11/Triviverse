@@ -44,6 +44,22 @@ body {
   padding: 0;
 }
 
+/* Mediavine pins an ad bar to the bottom of the screen and marks the body
+   "adhesion" while it runs. Screens built to fill the viewport give up that strip,
+   so the bar never sits on a game's buttons. */
+:root { --ad-bar: 0px; }
+body.adhesion { --ad-bar: 50px; }
+@media (min-width: 768px) { body.adhesion { --ad-bar: 90px; } }
+body.adhesion .h-dvh { height: calc(100dvh - var(--ad-bar)); }
+
+/* Short screens: keep Wordle's keyboard and Tenable's answer box in view. */
+@media (max-height: 720px) {
+  .tenable-rung { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+  .wordle-hint { margin-bottom: 0.5rem; }
+  .wordle-hint-sub { display: none; }
+  .wordle-grid { margin-bottom: 0.75rem; }
+}
+
 #root {
   width: 100%;
   min-height: 100vh;
