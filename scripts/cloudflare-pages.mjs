@@ -12,16 +12,19 @@
 //   - 404.html for anything not prerendered.
 //   - _redirects: 301s for the pages retired on 2026-10-09 (src/seo/retired.js).
 //   - _headers so hashed assets are cached as immutable.
+//   - The Mediavine ad tag on every page except the policy ones, and /ads.txt
+//     redirected to the copy Mediavine maintains (scripts/lib/mediavine.mjs).
 //   - The TikTok domain-verification file.
 //
 // It mutates dist/ in a way the Express server does not understand, so it is
 // only run for the Pages build — never before `npm run server`.
 // ─────────────────────────────────────────────────────────────────────────
 
-import { readFileSync, writeFileSync, readdirSync, renameSync, rmdirSync, statSync } from 'fs'
+import { readFileSync, writeFileSync, readdirSync, renameSync, rmdirSync, rmSync, statSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { RETIRED } from '../src/seo/retired.js'
+import { withMediavine, adsTxtRedirect } from './lib/mediavine.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.join(__dirname, '..', 'dist')
@@ -51,8 +54,17 @@ writeFileSync(path.join(DIST, '404.html'),
   + `<p style="color:#9ca3af">This page does not exist.</p>`
   + `<p><a style="color:#c4b5fd" href="/">Go to Triviverse →</a></p></body></html>`)
 
+// ── Mediavine ad tag ──
+let tagged = 0
+for (const file of readdirSync(DIST, { recursive: true }).filter(f => f.endsWith('.html'))) {
+  const html = readFileSync(path.join(DIST, file), 'utf8'), out = withMediavine(html, file)
+  if (out !== html) { writeFileSync(path.join(DIST, file), out); tagged++ }
+}
+const adsTxt = adsTxtRedirect()
+if (adsTxt.length) rmSync(path.join(DIST, 'ads.txt'), { force: true })
+
 // ── Retired pages → 301 to the nearest live game (src/seo/retired.js) ──
-writeFileSync(path.join(DIST, '_redirects'), RETIRED.map(([from, to]) => `${from} ${to} 301`).join('\n') + '\n')
+writeFileSync(path.join(DIST, '_redirects'), [...adsTxt, ...RETIRED].map(([from, to]) => `${from} ${to} 301`).join('\n') + '\n')
 
 // ── Cache headers — hashed build assets never change ──
 writeFileSync(path.join(DIST, '_headers'),
@@ -62,4 +74,4 @@ writeFileSync(path.join(DIST, '_headers'),
 writeFileSync(path.join(DIST, 'tiktokhmgsxlUzrsvwFQlM52w8rZC5rjCTdoDF.txt'),
   'tiktok-developers-site-verification=hmgsxlUzrsvwFQlM52w8rZC5rjCTdoDF')
 
-console.log(`Cloudflare Pages: flattened ${flattened} routes, ${RETIRED.length} redirects, 404.html, _headers`)
+console.log(`Cloudflare Pages: flattened ${flattened} routes, ${RETIRED.length} redirects, 404.html, _headers, ad tag on ${tagged} pages`)
