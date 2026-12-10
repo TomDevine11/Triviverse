@@ -1,0 +1,23 @@
+// Journey by Mediavine (ad network). Added by scripts/cloudflare-pages.mjs, so only
+// the production build carries it: never dev, the Express server or the e2e tests.
+//
+// The tag shows no ads until Google approves the site for Mediavine (MCM). Until
+// then it stops with "mcmNetworkCode is required" in the console, which is expected.
+// To remove it, set MEDIAVINE_SITE_ID to ''.
+export const MEDIAVINE_SITE_ID = '3e8bc660-7853-431e-8d69-d2a0616d6784'
+
+// Pages a visitor opens to read policy or get in touch. No ads there.
+const NO_ADS = new Set(['404.html', 'privacy.html', 'terms.html', 'contact.html'])
+
+// The tag exactly as the Mediavine dashboard gives it.
+const tag = id => `<script type="text/javascript" async="async" data-noptimize="1" data-cfasync="false" src="//scripts.scriptwrapper.com/tags/${id}.js"></script>`
+
+// `file` is the page's path inside dist, after route files are flattened.
+export function withMediavine(html, file, id = MEDIAVINE_SITE_ID) {
+  if (!id || NO_ADS.has(file) || html.includes('scripts.scriptwrapper.com')) return html
+  return html.replace('</head>', `${tag(id)}\n</head>`)
+}
+
+// Mediavine hosts and updates our ads.txt; it recommends a 301 over a copy.
+export const adsTxtRedirect = (id = MEDIAVINE_SITE_ID) =>
+  id ? [['/ads.txt', `https://adstxt.mediavine.com/sites/${id}/ads.txt`]] : []
