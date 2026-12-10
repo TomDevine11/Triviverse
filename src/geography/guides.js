@@ -59,7 +59,7 @@ export const GUIDES = {
       { q: 'Do I need an account?', a: 'No. Your progress and streaks are saved in your browser. A nickname is only needed if you join a league.' },
       { q: 'What counts as a perfect day?', a: 'Playing all eight dailies in the same UK day. A perfect day doubles that day’s league points.' },
       { q: 'Is it the same as Triviverse Football?', a: 'It is a sister site with the same makers and the same daily format, but every game is about geography. Leagues and points are kept separately.' },
-      { q: 'Is it free?', a: 'Yes. Every game is free to play. The site is supported by advertising.' },
+      { q: 'Is it free?', a: 'Yes. Every game is free to play, with no account and nothing to download.' },
     ],
   },
 

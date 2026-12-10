@@ -13,6 +13,7 @@
 // dist/llms.txt + dist/llms-full.txt (the AI-assistant read of the site).
 // ─────────────────────────────────────────────────────────────────────────
 
+import { articlesForGame, isHub } from '../src/articles/index.js'
 import { readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { withAnalytics } from './lib/analyticsSnippet.mjs'
 import path from 'path'
@@ -99,6 +100,13 @@ function crawlable(route, lang) {
     h += `<h2>${esc(t('common.faq', lang))}</h2><dl>`
     for (const f of route.faq) h += `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`
     h += `</dl>`
+  }
+  // Articles, mirroring <FurtherReading>.
+  const articles = articlesForGame(route.path)
+  if (articles.length) {
+    h += `<h2>${isHub(route.path) ? 'From our articles' : 'Further reading'}</h2><ul>`
+    for (const a of articles) h += `<li><a href="/articles/${a.slug}">${esc(a.title)}</a></li>`
+    h += `<li><a href="/articles">All articles</a></li></ul>`
   }
   // Contextual internal links (related pairs, hub, a game to play).
   if (route.relatedLinks?.length) {

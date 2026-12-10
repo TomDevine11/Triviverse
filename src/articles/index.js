@@ -18,14 +18,21 @@ export const ARTICLE_LINKS = [
   { slug: "history-of-the-world-transfer-record", title: "The biggest transfer of every year since 1990", games: ["/higher-or-lower","/career-path"] },
   { slug: "most-premier-league-appearances", title: "Most Premier League appearances of all time", games: ["/higher-or-lower","/football-pointless"] },
   { slug: "how-triviverse-football-puzzles-are-made", title: "How a daily football puzzle is made", games: ["/","/about"] },
+  { slug: "do-bigger-countries-have-more-people", title: "Do bigger countries have more people? We compared every pair", games: ["/geography/outrank","/geography/borderline"] },
   { slug: "countries-with-no-land-borders", title: "The countries with no land borders", games: ["/geography/overland","/geography/outrank"] },
   { slug: "countries-with-the-most-neighbours", title: "The countries with the most land neighbours", games: ["/geography/overland","/geography/patchwork"] },
   { slug: "longest-overland-journey-most-borders", title: "The longest journey you can make by land, counted in borders", games: ["/geography/overland"] },
   { slug: "countries-with-only-one-neighbour", title: "The countries that border only one other country", games: ["/geography/overland","/geography/borderline"] },
-  { slug: "most-and-least-densely-populated-countries", title: "The most and least crowded countries on Earth", games: ["/geography/outrank"] },
-  { slug: "biggest-and-smallest-countries", title: "The world’s biggest and smallest countries, by land and by people", games: ["/geography/outrank","/geography/borderline"] },
-  { slug: "life-expectancy-by-country", title: "Where people live longest, and shortest", games: ["/geography/outrank"] },
 ]
 
-// Articles whose 'Play it' links point at this game, newest first in file order.
-export const articlesForGame = (path) => ARTICLE_LINKS.filter(a => a.games.includes(path)).slice(0, 3)
+// Shown on the two hubs: a short hand-picked mix rather than one game's articles.
+const FEATURED = {
+  '/': ['premier-league-record-goalscorer-for-every-club', 'players-who-played-in-all-big-five-leagues', 'players-who-played-for-both-rivals', 'how-triviverse-football-puzzles-are-made'],
+  '/geography': ['do-bigger-countries-have-more-people', 'longest-overland-journey-most-borders', 'countries-with-only-one-neighbour', 'countries-with-no-land-borders'],
+}
+export const isHub = (path) => path in FEATURED
+
+// The featured mix on a hub; elsewhere, articles whose 'Play it' links point at this game.
+export const articlesForGame = (path) => isHub(path)
+  ? FEATURED[path].map(slug => ARTICLE_LINKS.find(a => a.slug === slug)).filter(Boolean)
+  : ARTICLE_LINKS.filter(a => a.games.includes(path)).slice(0, 3)
