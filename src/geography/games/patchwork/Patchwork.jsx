@@ -115,7 +115,7 @@ export default function Patchwork() {
         <ModeToggle mode={mode} onChange={onModeChange} className="mt-1 mb-3" />
 
         {/* The map */}
-        <section aria-label={t('patchwork.board', { n: MISSING - n })} className="pw-map relative w-full aspect-[1.3/1] sm:aspect-[1.62/1] rounded-2xl border border-border-strong overflow-hidden">
+        <section aria-label={t('patchwork.board', { n: MISSING - n })} className="pw-map relative w-full aspect-[1.3/1] sm:aspect-[1.62/1] max-h-[max(14rem,calc(100dvh-var(--ad-bar)-16rem))] rounded-2xl border border-border-strong overflow-hidden">
           <WorldBoard missing={missing} restored={restored} revealed={phase === 'lost'} fresh={fresh} focus={focus}
             onSlot={(i) => setFocus(f => (f === missing[i] ? null : missing[i]))} onTap={setFocus} />
           <div className="absolute top-3 left-3.5 text-[0.55rem] font-black tracking-[0.18em] text-accent-bright uppercase pointer-events-none">

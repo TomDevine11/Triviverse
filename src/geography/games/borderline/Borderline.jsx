@@ -170,7 +170,7 @@ export default function Borderline() {
               return <i key={i} className={`w-1.5 h-1.5 rounded-full ${!r ? 'bg-inert' : r.win ? 'bg-success' : 'bg-accent'}`} />
             })}
           </div>
-          <div className="h-[clamp(11rem,33dvh,21rem)] px-6 pt-9 pb-4 sm:pb-6">
+          <div className="h-[clamp(9rem,calc(33dvh-var(--ad-bar)),21rem)] px-6 pt-9 pb-4 sm:pb-6">
             <Silhouette country={country} outcome={phase === 'playing' ? null : phase} nudge={nudge} />
           </div>
           {phase !== 'playing' && (

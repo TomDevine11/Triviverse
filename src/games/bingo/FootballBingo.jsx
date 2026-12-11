@@ -176,7 +176,7 @@ export default function FootballBingo() {
         <ModeToggle mode={mode} onChange={onModeChange} className="mt-1 mb-4" />
 
         <div className="w-full max-w-lg lg:max-w-[46rem] space-y-2.5">
-          <div className="bg-card border border-border-strong border-l-4 border-l-accent rounded-xl px-4 py-3">
+          <div className={`bg-card border border-border-strong border-l-4 border-l-accent rounded-xl px-4 py-3 ${startedAt != null ? 'bingo-brief-running' : ''}`}>
             <div className="text-[0.55rem] font-black tracking-[0.18em] text-accent-bright">
               {(mode === 'daily' ? t('common.daily') : t('common.unlimited')).toUpperCase()} · {COLS} × {ROWS}{dailyLocked ? ` · ${t('common.complete')}` : ''}
             </div>
@@ -192,10 +192,22 @@ export default function FootballBingo() {
               <button onClick={start} className="bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-xl px-8 py-3 transition-colors">{t('bingo.start')}</button>
             </div>
           )}
+          {/* Skip sits beside the player it skips: the decision is made in one place,
+              and it never ends up below the card (or under the ad bar) on short screens. */}
           {current && (
-            <div className="bg-surface border border-border-strong rounded-xl px-4 py-4 text-center" aria-live="polite">
-              <div className="text-[0.55rem] font-black tracking-[0.18em] text-muted uppercase">{t('bingo.placeThis')}</div>
-              <div className="score-number text-[clamp(1.6rem,6vw,2.4rem)] leading-none mt-1.5 text-primary">{current.name}</div>
+            <div className="bg-surface border border-border-strong rounded-xl pl-4 pr-3 py-3 flex items-center gap-3">
+              <div className="flex-1 min-w-0" aria-live="polite">
+                <div className="text-[0.55rem] font-black tracking-[0.18em] text-muted uppercase">{t('bingo.placeThis')}</div>
+                <div className="score-number text-[clamp(1.6rem,6vw,2.4rem)] leading-none mt-1.5 text-primary truncate">{current.name}</div>
+              </div>
+              {running && (
+                <button
+                  onClick={skip}
+                  className="shrink-0 h-11 px-4 border border-border-strong text-secondary hover:bg-card text-sm font-medium rounded-xl transition-colors"
+                >
+                  {t('bingo.skip')}
+                </button>
+              )}
             </div>
           )}
 
@@ -212,7 +224,7 @@ export default function FootballBingo() {
                   onClick={() => place(i)}
                   disabled={!clickable}
                   aria-label={categoryLabel(sq, t)}
-                  className={`relative rounded-xl border px-2 py-3 min-h-[5.5rem] flex flex-col items-center justify-center gap-1 text-center transition-[transform,border-color,background-color] duration-fast ${
+                  className={`relative rounded-xl border px-2 py-3 bingo-cell min-h-[5.5rem] flex flex-col items-center justify-center gap-1 text-center transition-[transform,border-color,background-color] duration-fast ${
                     p
                       ? 'border-accent bg-[color-mix(in_srgb,var(--accent)_14%,#16151f)] cell-reveal'
                       : isWrong
@@ -236,16 +248,6 @@ export default function FootballBingo() {
 
           {message && <div className={`text-center text-sm font-semibold ${message.startsWith('✓') ? 'text-success-bright' : 'text-warn'}`}>{message}</div>}
 
-          {running && (
-            <div className="flex gap-3 pt-1">
-              <button
-                onClick={skip}
-                className="flex-1 border border-border-strong text-secondary hover:bg-surface text-sm font-medium rounded-xl py-3 transition-colors"
-              >
-                {t('bingo.skip')}
-              </button>
-            </div>
-          )}
         </div>
 
         {mode === 'unlimited' && over && (
