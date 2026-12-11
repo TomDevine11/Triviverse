@@ -4,6 +4,10 @@
 // The tag shows no ads until Google approves the site for Mediavine (MCM). Until
 // then it stops with "mcmNetworkCode is required" in the console, which is expected.
 // To remove it, set MEDIAVINE_SITE_ID to ''.
+//
+// In-content ads go only inside elements with the class `tv-prose` (game guides, the
+// home page's About text, article bodies): the Journey dashboard's Content Selector is
+// set to `.tv-prose`. Never put that class on game UI.
 export const MEDIAVINE_SITE_ID = '3e8bc660-7853-431e-8d69-d2a0616d6784'
 
 // Pages a visitor opens to read policy or get in touch. No ads there.

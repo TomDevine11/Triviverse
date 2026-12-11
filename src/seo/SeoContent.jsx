@@ -17,7 +17,7 @@ export default function SeoContent({ path }) {
   const others = indexableRoutes().filter(o => o.path !== path && o.path !== '/' && !o.hideFromNav)
 
   return (
-    <section className="w-full max-w-2xl mx-auto mt-12 mb-4 text-left border-t border-border pt-8">
+    <section className="tv-prose w-full max-w-2xl mx-auto mt-12 mb-4 text-left border-t border-border pt-8">
       <h1 className="text-2xl font-bold text-primary mb-1">{r.h1}</h1>
       <p className="text-secondary text-sm mb-3">{r.tagline}</p>
       {r.about && <p className="text-muted text-sm leading-relaxed mb-6">{r.about}</p>}

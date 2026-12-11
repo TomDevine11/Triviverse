@@ -173,7 +173,7 @@ export default function GuessByTeammates() {
             const clue = i < cluesToShow ? target.clues[i] : null
             if (i >= target.clues.length && !clue) return null
             return clue ? (
-              <div key={i} className="flex items-center gap-3 px-4 py-2.5 border-b border-border/60 last:border-0 bg-[color-mix(in_srgb,var(--accent)_5%,transparent)] clue-reveal">
+              <div key={i} className="tm-row flex items-center gap-3 px-4 py-2.5 border-b border-border/60 last:border-0 bg-[color-mix(in_srgb,var(--accent)_5%,transparent)] clue-reveal">
                 <span className="text-faint text-[0.66rem] font-black w-4 tabular-nums shrink-0">{i + 1}</span>
                 {clue.flag && <span className="text-lg shrink-0">{clue.flag}</span>}
                 <div className="flex-1 min-w-0">
@@ -183,7 +183,7 @@ export default function GuessByTeammates() {
                 <span className="text-[0.5rem] font-black tracking-[0.12em] text-[color-mix(in_srgb,var(--accent-bright)_70%,transparent)] shrink-0">{t('teammates.playedWith').toUpperCase()}</span>
               </div>
             ) : (
-              <div key={i} className="flex items-center gap-3 px-4 py-2.5 border-b border-border/60 last:border-0">
+              <div key={i} className="tm-row flex items-center gap-3 px-4 py-2.5 border-b border-border/60 last:border-0">
                 <span className="text-faint text-[0.66rem] font-black w-4 tabular-nums shrink-0">{i + 1}</span>
                 <span className="text-inert text-xs font-bold tracking-[0.12em]">{t('teammates.hiddenRow')}</span>
               </div>
@@ -242,7 +242,7 @@ export default function GuessByTeammates() {
         <button
           type="button"
           onClick={skip}
-          className="mt-3 w-full max-w-lg border border-border-strong text-muted hover:bg-surface hover:text-secondary text-sm font-medium rounded-xl px-4 py-2.5 transition-colors"
+          className="tm-skip mt-3 w-full max-w-lg border border-border-strong text-muted hover:bg-surface hover:text-secondary text-sm font-medium rounded-xl px-4 py-2.5 transition-colors"
         >
           {t('teammates.skip')}
         </button>

@@ -446,9 +446,16 @@ export default function FootballTenable() {
             )}
           </form>
 
-          <div className="w-full max-w-lg mt-3 flex justify-between items-center text-xs text-muted px-1">
+          <div className="w-full max-w-lg mt-2 grid grid-cols-[1fr_auto_1fr] items-center text-xs text-muted px-1">
             <span>{t('tenable.found', { n: correctCount })}</span>
-            <span>{lives === 1 ? t('tenable.lifeLeft', { n: lives }) : t('tenable.livesLeft', { n: lives })}</span>
+            <button
+              type="button"
+              onClick={() => setShowGiveUpConfirm(true)}
+              className="min-h-[2rem] px-3 rounded-lg text-danger-bright/80 hover:text-danger-bright hover:bg-danger/10 font-medium transition-colors"
+            >
+              {t('tenable.giveUp')}
+            </button>
+            <span className="text-right">{lives === 1 ? t('tenable.lifeLeft', { n: lives }) : t('tenable.livesLeft', { n: lives })}</span>
           </div>
 
           {mode === 'unlimited' && (
@@ -461,13 +468,6 @@ export default function FootballTenable() {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setShowGiveUpConfirm(true)}
-            className="mt-4 w-full max-w-lg border border-danger/40 text-danger-bright hover:bg-danger/10 hover:border-danger text-sm font-medium rounded-xl px-4 py-2.5 transition-colors"
-          >
-            {t('tenable.giveUp')}
-          </button>
         </>
       )}
 

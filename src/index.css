@@ -52,12 +52,19 @@ body.adhesion { --ad-bar: 50px; }
 @media (min-width: 768px) { body.adhesion { --ad-bar: 90px; } }
 body.adhesion .h-dvh { height: calc(100dvh - var(--ad-bar)); }
 
-/* Short screens: keep Wordle's keyboard and Tenable's answer box in view. */
-@media (max-height: 720px) {
+/* Short screens (with the ad bar, most laptops): keep every game's controls in view. */
+@media (max-height: 800px) {
   .tenable-rung { padding-top: 0.2rem; padding-bottom: 0.2rem; }
   .wordle-hint { margin-bottom: 0.5rem; }
   .wordle-hint-sub { display: none; }
   .wordle-grid { margin-bottom: 0.75rem; }
+  .tm-row { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+  .tm-skip { margin-top: 0.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .bingo-cell { min-height: 4.25rem; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+  /* Once Bingo's clock runs, the rules card has done its job: the card needs the room. */
+  .bingo-brief-running { display: none; }
+  /* Geography guess lists: rows not yet reached shrink to slim placeholders. */
+  .geo-empty-idle { height: 1.5rem; }
 }
 
 #root {

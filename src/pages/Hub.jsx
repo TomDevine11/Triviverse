@@ -430,7 +430,7 @@ export default function Hub() {
 
       {/* ── Below the fold: what Triviverse is, the games, FAQ (seo/guides.js) ── */}
       <div className="max-w-2xl mx-auto px-4 pt-10 pb-16">
-        <section className="text-left">
+        <section className="tv-prose text-left">
           <h2 className="text-primary font-semibold text-lg mb-3">{t('home.aboutHeading')}</h2>
           <p className="text-muted text-sm leading-relaxed mb-4">{home.about}</p>
 

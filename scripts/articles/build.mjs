@@ -172,7 +172,7 @@ function articlePage(a) {
   const games = (a.games || []).map(g => `<li><a href="${g.href}">${esc(g.label)}</a></li>`).join('')
   const body = `
     <div class="crumbs"><a href="/articles">Articles</a> · ${esc(CATEGORIES[a.category])}</div>
-    <article>
+    <article class="tv-prose">
       <h1>${esc(a.h1)}</h1>
       <p class="dek">${esc(a.dek)}</p>
       <div class="byline">By ${esc(AUTHOR.name)} · Published ${fmtDate(a.published)}${a.updated && a.updated !== a.published ? ` · Updated ${fmtDate(a.updated)}` : ''} · ${readMins(a)} min read</div>

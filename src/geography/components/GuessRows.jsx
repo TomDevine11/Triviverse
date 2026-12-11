@@ -76,7 +76,7 @@ export function GuessRow({ r, fresh }) {
 export function EmptyRow({ active }) {
   return (
     <li className={ROW_GRID} aria-hidden="true">
-      <span className={`${CELL} col-span-4 border-dashed ${active ? 'border-[color-mix(in_srgb,var(--accent)_55%,transparent)] bg-accent-tint' : 'border-border bg-board/60'}`} />
+      <span className={`${CELL} col-span-4 border-dashed ${active ? '' : 'geo-empty-idle '}${active ? 'border-[color-mix(in_srgb,var(--accent)_55%,transparent)] bg-accent-tint' : 'border-border bg-board/60'}`} />
     </li>
   )
 }

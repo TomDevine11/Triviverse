@@ -44,7 +44,7 @@ export default function PointlessBoard({ reveal, final = false }) {
       </div>
 
       {/* the tower — 100 lines, drains from the top (flex-col-reverse ⇒ line 0 sits at the bottom) */}
-      <div className={`relative w-28 sm:w-32 h-56 flex flex-col-reverse gap-px rounded-xl bg-black/40 border p-2 transition-shadow duration-500 ${pointless ? 'border-success/70' : 'border-border-strong'}`}
+      <div className={`relative w-28 sm:w-32 h-[clamp(7rem,calc(100dvh-var(--ad-bar)-31rem),14rem)] flex flex-col-reverse gap-px rounded-xl bg-black/40 border p-2 transition-shadow duration-500 ${pointless ? 'border-success/70' : 'border-border-strong'}`}
         style={pointless ? { boxShadow: '0 0 30px -4px rgb(34 197 94 / 0.5)' } : undefined}>
         {Array.from({ length: 100 }).map((_, i) => {
           const lit = i < count
