@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import LangProvider from './i18n/LangProvider'
+import { startGutterGuard } from './ads/gutterGuard'
 
 // Self-heal after a deploy: if a lazily-imported route chunk fails to load
 // (its hashed file was replaced by a newer build while this tab was open),
@@ -18,6 +19,8 @@ if (typeof window !== 'undefined') {
     window.location.reload()
   })
 }
+
+startGutterGuard()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
