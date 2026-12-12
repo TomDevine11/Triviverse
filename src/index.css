@@ -51,6 +51,8 @@ body {
 body.adhesion { --ad-bar: 50px; }
 @media (min-width: 768px) { body.adhesion { --ad-bar: 90px; } }
 body.adhesion .h-dvh { height: calc(100dvh - var(--ad-bar)); }
+/* Journey's side ad columns, hidden while they would sit over the page (src/ads/gutterGuard.js). */
+body.tv-no-gutters .ad_gutter { display: none !important; }
 
 /* Short screens (with the ad bar, most laptops): keep every game's controls in view. */
 @media (max-height: 800px) {
