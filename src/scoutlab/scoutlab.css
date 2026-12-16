@@ -1,0 +1,21 @@
+/* Scout Lab only. Loaded with its route chunk, so no other page pays for it. */
+.lab-range { -webkit-appearance: none; appearance: none; width: 100%; height: 1.75rem; background: transparent; cursor: pointer; display: block; }
+.lab-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--brand-bright) var(--fill), #3a3846 var(--fill)); }
+.lab-range::-moz-range-track { height: 4px; border-radius: 2px; background: #3a3846; }
+.lab-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--brand-bright); }
+.lab-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #ecebf2; border: 4px solid var(--brand); transition: transform var(--duration-fast) var(--ease-out); }
+.lab-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #ecebf2; border: 4px solid var(--brand); }
+.lab-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.lab-range:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: 2px; border-radius: 6px; }
+
+.lab-fold summary { list-style: none; }
+.lab-fold summary::-webkit-details-marker { display: none; }
+
+@keyframes lab-pop { from { opacity: 0; transform: translateY(-4px); } }
+.lab-pop { animation: lab-pop var(--duration-fast) var(--ease-out); }
+
+/* Orbit badges and map marks glide to wherever the new calculation puts them. */
+.lab-glide { transition: transform var(--duration-dramatic) var(--ease-spring), opacity var(--duration-base) var(--ease-out); }
+.lab-mark { transition: transform var(--duration-dramatic) var(--ease-spring), fill var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out); }
+.lab-bar { transform-origin: left; transition: transform var(--duration-slow) var(--ease-spring); }
+.lab-move { transition: left var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring); }

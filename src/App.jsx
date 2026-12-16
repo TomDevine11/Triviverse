@@ -24,6 +24,8 @@ const FootballConnections = lazy(() => import('./games/connections/FootballConne
 const FootballPointless = lazy(() => import('./games/pointless/FootballPointless'))
 // Triviverse Geography: a separate section with its own data layer (src/geography).
 const GeographyApp = lazy(() => import('./geography/GeographyApp'))
+// Triviverse Scout Lab: analytics experiments with their own data and engine (src/scoutlab).
+const ScoutLabApp = lazy(() => import('./scoutlab/ScoutLabApp'))
 // Social layer — personal, noindex app screens (see docs/social.md).
 const Me = lazy(() => import('./pages/Me'))
 const LeaguesIndex = lazy(() => import('./pages/Leagues').then(m => ({ default: m.LeaguesIndex })))
@@ -53,12 +55,12 @@ const GAME_ROUTES = [
 
 export default function App() {
   // The football social layer (challenges, badges, streak sync) stays on football pages.
-  const geography = /^\/geography(\/|$)/.test(useLocation().pathname)
+  const ownSection = /^\/(geography|scout-lab)(\/|$)/.test(useLocation().pathname)
   return (
     <>
       <ScrollToTop />
       <Analytics />
-      {!geography && (
+      {!ownSection && (
         <>
           <PreviewBanner />
           <SocialBoot />
@@ -78,6 +80,7 @@ export default function App() {
           {/* Football Pointless MVP */}
           <Route path="/football-pointless" element={<GamePage path="/football-pointless"><FootballPointless /></GamePage>} />
           <Route path="/geography/*" element={<GeographyApp />} />
+          <Route path="/scout-lab/*" element={<ScoutLabApp />} />
         </Routes>
       </Suspense>
     </>

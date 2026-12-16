@@ -57,3 +57,6 @@ playwright-report/
 
 # Postcard photo downloads (build-time cache only)
 .cache/
+
+# Scout Lab raw source files (downloaded by scripts/scout-lab/fetch.sh; 77 MB)
+data/scout-lab/raw/
