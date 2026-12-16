@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "node server/index.js",
-    "build": "node scripts/seo/build-relations.mjs && vite build && node scripts/prerender.mjs && node scripts/geography/prerender.mjs && node scripts/articles/build.mjs",
+    "build": "node scripts/seo/build-relations.mjs && vite build && node scripts/prerender.mjs && node scripts/geography/prerender.mjs && node scripts/scout-lab/prerender.mjs && node scripts/articles/build.mjs",
     "build:pages": "npm run build && node scripts/cloudflare-pages.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "seo-report": "node scripts/seo/report.mjs",
@@ -82,6 +82,7 @@
     "build:geography-stats": "node scripts/geography/build-stats.mjs",
     "outrank:daily": "jiti scripts/geography/outrank-daily.mjs",
     "article-charts": "node scripts/articles/charts.mjs",
+    "build:scout-lab": "bash scripts/scout-lab/build.sh",
     "seo-borderline": "node scripts/seo/geo-scorecard.mjs borderline"
   },
   "dependencies": {
