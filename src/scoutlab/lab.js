@@ -11,8 +11,8 @@ const shardP = new Map(), archP = new Map()
 export const LEAGUES = { PL: 'Premier League', LL: 'La Liga', SA: 'Serie A', BL: 'Bundesliga', L1: 'Ligue 1' }
 export const POS = { DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' }
 
-export function loadIndex() {
-  indexP ??= import('./data/index.json').then(({ default: d }) => {
+/** The raw index file to the in-memory index. Pure, so tests and the question engine share it. */
+export function buildIndex(d) {
     const { meta } = d, q = meta.qz
     const metrics = meta.metrics.map((m, i) => ({ ...m, gap: meta.gap[i], weight: meta.weights[i], invert: meta.invert.includes(m.key) }))
     const players = d.rows.map(([id, name, club, league, season, pos, age, min, apps, goals, assists, z]) => {
@@ -27,7 +27,10 @@ export function loadIndex() {
     // One entry per footballer for search: their latest season decides the club shown.
     const people = [...byPlayer.values()].map(list => ({ ...list.at(-1), seasons: list.length, total: list.reduce((s, p) => s + p.min, 0) }))
     return { ...meta, metrics, players, byId, byPlayer, people, dims: meta.dimensions }
-  })
+}
+
+export function loadIndex() {
+  indexP ??= import('./data/index.json').then(({ default: d }) => buildIndex(d))
   return indexP
 }
 

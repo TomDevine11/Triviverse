@@ -35,8 +35,8 @@ export const COMPONENTS = [
 export const DEFAULT_WEIGHTS = { role: 3, perf: 3, age: 1, value: 2, context: 1 }
 export const CONF_TEXT = { clear: 'Clear', likely: 'Likely', mixed: 'Mixed', weak: 'No strong role' }
 
-export function loadRecruit() {
-  recruitP ??= Promise.all([loadIndex(), import('./data/recruit/index.json').then(m => m.default)]).then(([index, d]) => {
+/** The recruitment file, joined to the player index. Pure. */
+export function buildRecruit(index, d) {
     const { meta } = d
     const roles = meta.roles.map((r, i) => ({ ...r, i }))
     const players = {}
@@ -54,7 +54,10 @@ export function loadRecruit() {
     for (const r of rows) (byPlayer.get(r.pid) || byPlayer.set(r.pid, []).get(r.pid)).push(r)
     const market = d.market.map(([row, pred, resid, share, contractYears, ppm]) => ({ row: rows[row], pred, resid, share, contractYears, ppm }))
     return { ...meta, roles, index, rows, byId, byPlayer, players, market, metricKeys: index.metrics.map(m => m.key) }
-  })
+}
+
+export function loadRecruit() {
+  recruitP ??= Promise.all([loadIndex(), import('./data/recruit/index.json').then(m => m.default)]).then(([index, d]) => buildRecruit(index, d))
   return recruitP
 }
 
