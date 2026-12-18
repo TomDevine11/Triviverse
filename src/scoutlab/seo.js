@@ -66,6 +66,13 @@ export const LAB_ROUTES = [
     body: ['Questions are matched to analyses Scout Lab can run; every number comes from the data, and anything the data can’t answer is said plainly.'],
   },
   {
+    path: '/scout-lab/studio', name: 'Content Studio',
+    title: 'Content Studio: turn football analysis into videos and carousels | Triviverse Scout Lab',
+    h1: 'Content Studio',
+    description: 'Turn a Scout Lab finding into a TikTok, Reels or YouTube video or an Instagram carousel, built from the real data with animated charts, captions and optional narration.',
+    body: ['Storyboards are written from the analysis itself; every number on screen comes from the data.'],
+  },
+  {
     path: '/scout-lab/recruitment/replace', name: 'Find a replacement',
     title: 'Find a replacement for any footballer | Triviverse Scout Lab',
     h1: 'Find a replacement',

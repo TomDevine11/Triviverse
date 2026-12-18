@@ -11,6 +11,8 @@ import Fingerprint from '../charts/Fingerprint'
 import CareerChart from '../charts/CareerChart'
 import ShotMap from '../charts/ShotMap'
 import PositionChart from '../charts/PositionChart'
+import CreateContent from '../studio/CreateContent'
+import { plans } from '../studio/context'
 
 export default function Team() {
   const { tid } = useParams()
@@ -63,7 +65,10 @@ function Profile({ data, club, list }) {
             {r.awarded && <p className="mt-1 text-caption text-warn">One result was changed after the match ({r.awarded}); the record is the official table, the stats are from the match as played.</p>}
             {r.ded > 0 && <p className="mt-1 text-caption text-warn">The final table includes a {r.ded}-point deduction; positions during the season are from results alone.</p>}
           </div>
-          {hasSquad(r.tid) && <Link to={squadPath(r.tid)} className={buttonQuiet}>Audit the current squad</Link>}
+          <div className="flex flex-wrap gap-2">
+            {hasSquad(r.tid) && <Link to={squadPath(r.tid)} className={buttonQuiet}>Audit the current squad</Link>}
+            <CreateContent plan={plans.team(r.tid, r.season)} />
+          </div>
         </div>
         <div className="mt-5">
           <div className="pb-2 text-caption font-semibold text-muted">Season</div>

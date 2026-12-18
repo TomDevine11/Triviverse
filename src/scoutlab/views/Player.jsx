@@ -11,6 +11,8 @@ import CareerChart from '../charts/CareerChart'
 import ShotMap from '../charts/ShotMap'
 import Heatmap from '../charts/Heatmap'
 import PlayerRecruit from './PlayerRecruit'
+import CreateContent from '../studio/CreateContent'
+import { plans } from '../studio/context'
 
 const CAREER = [['dim:shooting', 'Shooting'], ['dim:creating', 'Creating'], ['dim:passing', 'Passing'], ['dim:carrying', 'On the ball'], ['dim:defending', 'Defending'],
   ['goals', 'Goals'], ['key_passes', 'Key passes'], ['dribbles', 'Dribbles'], ['passes', 'Passes'], ['tackles', 'Tackles'], ['x:xg', 'xG']]
@@ -69,6 +71,7 @@ function Profile({ player, index, sp, setSp }) {
             <h1 className="text-display-lg font-display text-primary leading-none">{player.name}</h1>
             <p className="mt-1 text-body text-secondary">{bio.join(' · ')}</p>
           </div>
+          <CreateContent plan={plans.player({ pid: player.id, season: s.season })} />
         </div>
         <div className="mt-5">
           <div className="pb-2 text-caption font-semibold text-muted">Season</div>

@@ -5,6 +5,8 @@ import { LEAGUE_LIST, contractText, euro, marketView, replacePath, useRecruitDat
 import { FOCUS, buttonQuiet } from '../kit'
 import { Crest, Explain } from '../ui'
 import { Head, RecruitWait, RoleTag, ShortlistButton } from './RecruitKit'
+import CreateContent from '../studio/CreateContent'
+import { plans } from '../studio/context'
 
 const VIEWS = [
   { value: 'under', label: 'Output above price' },
@@ -48,6 +50,7 @@ function Board({ data }) {
         <p>Each current top-five player with a regular season (900+ minutes in 2025/26, or already this season) and an estimated market value, against what players with similar output, age, league, role, minutes, contract and team usually carry.</p>
         <p className="text-body text-muted">“Output above price” means the estimate is lower than the model expects for his numbers, not that he is undervalued: the market sees things this data can’t (injuries, character, potential, wages, demand).</p>
       </Head>
+      <div className="pb-5"><CreateContent plan={plans.market({ leagues: league ? [league] : [], maxAge, budget: maxValue, overvalued: view === 'over' })} /></div>
       <div className="flex flex-wrap items-end gap-3 pb-4">
         <div role="group" aria-label="Show" className="w-full flex flex-wrap gap-1.5">
           {VIEWS.map(v => <button key={v.value} type="button" aria-pressed={view === v.value} onClick={() => setSp(v.value === 'under' ? {} : { view: v.value }, { replace: true })}

@@ -11,6 +11,7 @@ import Fingerprint from '../charts/Fingerprint'
 import Scatter from '../charts/Scatter'
 import StyleMap from '../charts/StyleMap'
 import ShotMap from '../charts/ShotMap'
+import CreateContent from '../studio/CreateContent'
 
 // Renders a report (see intents.js) as an editorial page: question, headline and standfirst,
 // how the question was read, the numbers that matter, findings, then the evidence, each
@@ -20,8 +21,9 @@ import ShotMap from '../charts/ShotMap'
 
 const CONF = { high: ['Strong evidence', 'text-success-bright border-success/40 bg-success/10'], medium: ['Reasonable evidence', 'text-brand-bright border-brand/40 bg-brand-tint'], low: ['Treat with care', 'text-warn border-warn/40 bg-warn/10'] }
 
-export default function Report({ report, question, onAsk, onControl }) {
+export default function Report({ report, plan = null, question, onAsk, onControl }) {
   const r = report
+  const figN = r.blocks.reduce((m, b, i) => (b.kind === 'figure' ? m.set(i, m.size) : m), new Map())
   const go = useNavigate()
   return (
     <article className="lab-rise pb-10" aria-labelledby="report-title">
@@ -29,6 +31,7 @@ export default function Report({ report, question, onAsk, onControl }) {
         <div className="flex flex-wrap items-center gap-2 pb-4">
           <span className="text-[0.7rem] font-black tracking-[0.14em] uppercase text-brand-bright">{r.eyebrow || r.intentLabel}</span>
           {r.confidence && <span className={`inline-flex items-center h-6 px-2 rounded-md border text-caption font-semibold ${CONF[r.confidence.level][1]}`} title={r.confidence.text}>{CONF[r.confidence.level][0]}</span>}
+          {(plan || question) && <CreateContent size="sm" plan={plan} q={question} className="ml-auto" />}
         </div>
         {question && <p className="text-body text-muted pb-2">You asked: <q className="text-secondary">{question}</q></p>}
         <h1 id="report-title" className="font-display text-[clamp(2.1rem,6vw,3.6rem)] leading-[0.98] tracking-[0.02em] text-primary text-balance max-w-[30ch]">{r.headline}</h1>
@@ -42,7 +45,7 @@ export default function Report({ report, question, onAsk, onControl }) {
         {r.controls?.length > 0 && <Controls controls={r.controls} onControl={onControl} />}
       </header>
       <div className="divide-y divide-border">
-        {r.blocks.map((b, i) => <Block key={`${b.kind}${i}`} b={b} onAsk={onAsk} go={go} />)}
+        {r.blocks.map((b, i) => <Block key={`${b.kind}${i}`} b={b} onAsk={onAsk} go={go} create={figN.has(i) && (plan || question) ? { plan, q: question, focus: figN.get(i) } : null} />)}
       </div>
       <footer className="pt-8 mt-2 border-t border-border grid gap-8 lg:grid-cols-2">
         {r.confidence && <section><h2 className="text-title-lg font-semibold text-primary pb-2">How confident is this?</h2><p className="text-body-lg text-secondary">{r.confidence.text}</p></section>}
@@ -85,7 +88,7 @@ function Controls({ controls, onControl }) {
   )
 }
 
-function Block({ b, onAsk, go }) {
+function Block({ b, onAsk, go, create }) {
   switch (b.kind) {
     case 'stats': return (
       <section className="py-7"><dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6">
@@ -101,7 +104,7 @@ function Block({ b, onAsk, go }) {
         <h2 className="text-title-lg font-semibold text-primary pb-3">{b.title}</h2>
         <ol className="space-y-3 max-w-[78ch]">{b.items.map((t, i) => <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-2 text-body-lg text-secondary"><span className="font-display text-display-sm text-brand-bright tabular-nums leading-[1.1]">{i + 1}</span><span>{t}</span></li>)}</ol>
       </section>) : null
-    case 'figure': return <section className="py-8"><Figure eyebrow={b.eyebrow} title={b.title} subtitle={b.subtitle} explain={b.explain} legend={b.legend} source="Scout Lab · TheStatsAPI data">{chart(b.chart, onAsk, go)}</Figure></section>
+    case 'figure': return <section className="py-8"><Figure eyebrow={b.eyebrow} title={b.title} subtitle={b.subtitle} explain={b.explain} legend={b.legend} source="Scout Lab · TheStatsAPI data" actions={create && <CreateContent size="sm" label="Make a video of this" {...create} />}>{chart(b.chart, onAsk, go)}</Figure></section>
     case 'table': return <section className="py-8"><ReportTable b={b} /></section>
     case 'contrast': return (b.alike.length || b.different.length) ? (
       <section className="py-8 grid gap-8 md:grid-cols-2">
