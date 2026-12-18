@@ -7,6 +7,9 @@ import { Crest, Explain, Fold, Meta, PlayerSearch, Segmented, Slider } from '../
 import Orbit from '../charts/Orbit'
 import CosineDemo from '../charts/CosineDemo'
 import Compare from './Compare'
+import EmbeddingMap from '../viz/EmbeddingMap'
+import { Figure } from '../viz/Figure'
+import { popEntry } from '../ask/common'
 
 const STARTERS = ['Florian Wirtz', 'Lamine Yamal', 'Rodri', 'Erling Haaland', 'Virgil van Dijk', 'Bukayo Saka', 'Declan Rice', 'Pedri']
 const ERAS = [{ value: 'ALL', label: 'Any' }, { value: 'OLD', label: '2014–20' }, { value: 'NEW', label: '2020–' }, { value: 'SAME', label: 'Same' }]
@@ -166,6 +169,8 @@ export default function Similarity({ data }) {
         </section>
       </div>
 
+      {results.length > 20 && <NeighbourMap subject={exp.subject} results={results} w={w} onSelect={id => compare(id)} />}
+
       <div ref={detail} className="scroll-mt-4 pt-10">
         {chosen && <Compare data={data} a={exp.subject} b={chosen.player} score={chosen.score} distance={chosen.distance} w={w} method={exp.method} onSwap={() => pickSubject(chosen.player)} />}
       </div>
@@ -192,6 +197,27 @@ export default function Similarity({ data }) {
         </Fold>
       </section>
     </>
+  )
+}
+
+// The whole comparison pool on one flat map: where the closest matches sit among everyone else.
+// Capped at the 1,200 nearest so the map stays quick on phones.
+function NeighbourMap({ subject, results, w, onSelect }) {
+  const population = useMemo(() => [subject, ...results.slice(0, 1200).map(r => r.player)].map(popEntry), [subject, results])
+  const near = useMemo(() => results.slice(0, 16).map(r => ({ id: r.player.id, score: r.score })), [results])
+  return (
+    <section className="pt-10">
+      <Figure eyebrow="Similarity map" title={`${surname(subject.name)} among everyone compared`}
+        subtitle={`The ${num(population.length - 1)} closest player-seasons under your settings, flattened to two dimensions. Numbers are true ranks.`}
+        explain={{
+          measure: 'Each dot is a player-season, placed by the two strongest directions of variation in its standard scores, weighted by your emphasis.',
+          population: 'The player-seasons that pass your filters, up to the 1,200 closest.',
+          reading: 'Closer usually means more similar, but the ranking is calculated from every stat. The note under the map says how many of the true ten nearest are also nearest on the map.',
+          limits: 'Flattening many stats into two bends some distances. It is not a map of the pitch, and the axes have no fixed football meaning.',
+        }} source="Scout Lab · TheStatsAPI data">
+        <EmbeddingMap population={population} weights={w} refId={subject.id} neighbours={near} onSelect={p => p.id !== subject.id && onSelect(p.id)} />
+      </Figure>
+    </section>
   )
 }
 

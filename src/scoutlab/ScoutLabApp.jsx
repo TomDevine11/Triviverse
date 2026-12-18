@@ -19,6 +19,7 @@ import Younger from './views/Younger'
 import Market from './views/Market'
 import Squad from './views/Squad'
 import Shortlist from './views/Shortlist'
+import Ask from './ask/Ask'
 import './scoutlab.css'
 
 // Triviverse Scout Lab: its own section under /scout-lab with its own data, engine and
@@ -66,6 +67,7 @@ export default function ScoutLabApp() {
             <Route path="teams" element={<Teams />} />
             <Route path="teams/compare" element={<TeamCompare />} />
             <Route path="teams/:tid" element={<Team />} />
+            <Route path="ask" element={<Ask />} />
             <Route path="recruitment" element={<RecruitHub />} />
             <Route path="recruitment/replace" element={<Replace />} />
             <Route path="recruitment/younger" element={<Younger />} />

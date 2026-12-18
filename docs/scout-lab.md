@@ -6,6 +6,8 @@ Football analytics at `/scout-lab`, separate from the games. Code: `src/scoutlab
 
 ## Pages
 
+- `/scout-lab/ask`: Ask Scout Lab, a question box that writes an analytical report (see below).
+
 | Route | What |
 |---|---|
 | `/scout-lab` | Landing: live "who plays like" demo, coverage, findings computed from the data, mini profile/map/scatter, trust notes |
@@ -98,6 +100,50 @@ Built by `scripts/scout-lab/crosswalk.py` then `scripts/scout-lab/build_recruit.
 **Squad audit.** Per current club: depth (players per position family with a 600-minute 2025/26-or-later season, against the bottom quarter of all squads), individual (first choice below the 30th percentile in his role), drop-off (best alternative 25+ points behind), reliance (one player with 30%+ of last season's goals or assists), departures (last season's regulars who have left) and style (a Team Lab dimension 0.75+ above the league while the relevant first choice is below the 30th percentile on the stat that style leans on). Goalkeepers aren't covered.
 
 **Known limitations.** Mixed roles are common because many players genuinely do two jobs; corner and free-kick takers can read as wingers on crosses. Heatmaps are missing for many non-Premier-League seasons. League level isn't modelled. Transfermarkt dates of birth exist for the Premier League only, so the identity hold-out covers PL players. Estimated values are the provider's single snapshot.
+
+## Ask Scout Lab (question → report)
+
+`/scout-lab/ask?q=…` turns a typed question into an analytical report. **No language model and
+no paid API**: the pipeline is deterministic and runs in the browser.
+
+1. **Parse** (`src/scoutlab/ask/parse.js`, vocabulary in `lexicon.js`): players (full name,
+   surname, typo-tolerant with the reading stated), clubs and nicknames, seasons ("2025/26",
+   "25/26", "last season", bare years), leagues, ages ("at 23", "under 23" = 22 or younger),
+   budgets, positions, metrics and intent cues. Unknown capitalised names are flagged, not guessed.
+2. **Interpret** (`intents.js`): every intent scores itself against the parse; the best wins and
+   builds a plan `{ intent, params, assumptions }`. Unsupported topics (goalkeepers, injuries,
+   predictions…) get an honest refusal with answerable suggestions. Follow-ups ("what about
+   Arsenal") merge into the previous plan. Adding an intent = one registry entry + a report builder.
+3. **Execute** (`playerReports.js`, `teamReports.js`, `recruitReports.js`): loads only the data
+   the intent declares (`needs`) and returns a report spec: headline, standfirst, assumptions,
+   confidence, blocks (stats, findings, figure, table, contrast, text), method, limits, related
+   questions, links and adjustable controls. Specs hold data and format keys, never components.
+4. **Render** (`Report.jsx`): every figure goes through the shared viz system with an
+   explanation and export. Controls write `p.<key>=` to the URL, so adjusted reports are shareable.
+
+An LLM interpretation layer could later replace step 2 only (text → plan); execution and
+rendering would stay unchanged, so numbers would still come only from the data.
+
+Intents: player.similar, player.atAge, player.compare, player.development, players.rank,
+players.outlier, players.improved, market.value, teams.unusual, teams.luck, team.change,
+team.halves, team.style, team.similar, recruit.sign. Tests: `test/scoutlab-ask.test.js`,
+`e2e/scout-lab-ask.spec.js`.
+
+## Visualisation system (`src/scoutlab/viz/`)
+
+- `scale.js`: scales, nice ticks, quantiles, KDE, beeswarm layout, Pearson/Spearman, least
+  squares, weighted 2D PCA (deterministic), label placement, formatters. Pure, unit-tested.
+- `Figure.jsx`: the frame every important chart sits in: eyebrow, title, subtitle, legend,
+  "How to read this" (what it shows / compared with / units / how to read / limits), source,
+  export menu, loading and empty states, tooltips.
+- `exporter.js`: PNG (2×) or SVG in landscape 1600×900, square 1080×1080 or vertical 1080×1350,
+  with editable title and subtitle and optional Triviverse Scout Lab branding. The page's own
+  SVG (`svg[data-chart]`) is inlined and recomposed, so exports are always drawn from the data.
+- Charts: `EmbeddingMap` (zoom/pan, search, ranked neighbours, map-agreement honesty note),
+  `DistributionRows` and `Beeswarm`, `RankedBars`, `Dumbbell`, `Trajectory` (and small
+  multiples on a shared scale), `ParallelCoords`, `CorrMatrix`; `charts/Scatter` gained
+  responsive sizing, trend line with r, y = x diagonal, reference lines and tooltips.
+- Motion uses `lab-*` classes and is switched off under `prefers-reduced-motion`.
 
 ## Known data caveats
 
