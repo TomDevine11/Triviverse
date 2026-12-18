@@ -41,7 +41,7 @@ export default {
     const moved = MOVED[p.replace(/\/$/, '')]
     if (moved) return Response.redirect(new URL(moved + url.search, url), 301)
     if (APP_ROUTE.test(p)) {
-      const shell = await env.ASSETS.fetch(new Request(new URL('/app-shell', url), request))
+      const shell = await env.ASSETS.fetch(new Request(new URL(p.startsWith('/scout-lab/') ? '/app-shell-noads' : '/app-shell', url), request))
       if (shell.ok) {
         return new Response(shell.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-robots-tag': 'noindex' } })
       }

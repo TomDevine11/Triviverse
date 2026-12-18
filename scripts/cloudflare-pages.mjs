@@ -20,7 +20,7 @@
 // only run for the Pages build — never before `npm run server`.
 // ─────────────────────────────────────────────────────────────────────────
 
-import { readFileSync, writeFileSync, readdirSync, renameSync, rmdirSync, rmSync, statSync } from 'fs'
+import { copyFileSync, readFileSync, writeFileSync, readdirSync, renameSync, rmdirSync, rmSync, statSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { RETIRED } from '../src/seo/retired.js'
@@ -55,6 +55,8 @@ writeFileSync(path.join(DIST, '404.html'),
   + `<p><a style="color:#c4b5fd" href="/">Go to Triviverse →</a></p></body></html>`)
 
 // ── Mediavine ad tag ──
+// Ad-free sections (src/ads/adFree.js) get their own copy of the app shell, left untagged.
+copyFileSync(path.join(DIST, 'app-shell.html'), path.join(DIST, 'app-shell-noads.html'))
 let tagged = 0
 for (const file of readdirSync(DIST, { recursive: true }).filter(f => f.endsWith('.html'))) {
   const html = readFileSync(path.join(DIST, file), 'utf8'), out = withMediavine(html, file)
