@@ -195,3 +195,7 @@ a scene clip: the mixer already handles that.
 missing, slides still work. A ~50 s video renders in about 7–15 s on a laptop, longer on phones.
 No automated voiceover in exports. No photos or club badges are drawn (none are licensed for
 this use). Tests: `test/scoutlab-studio.test.js`, `e2e/scout-lab-studio.spec.js`.
+
+## Launch and growth
+
+Launched 2026-12-18. Generated player, similar and club pages, crawler policy, share images, analytics and the growth report are described in [scout-lab-growth.md](scout-lab-growth.md). Post ideas: `npm run scout-lab-ideas` → `docs/scout-lab-ideas.md`.
