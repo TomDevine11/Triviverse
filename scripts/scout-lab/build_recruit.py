@@ -524,66 +524,119 @@ def main():
 
 # ── Squad audit ──────────────────────────────────────────────────────────────
 
-SHARE_KEYS = [("goals", "goals"), ("assists", "assists")]
+SHARE_KEYS = ["goals", "assists"]
+# Team-style rules for "possible mismatch": when a side is well above its league on a style
+# dimension, the stat that style leans on, for the families that carry it.
+STYLE_RULES = [("control", ["cb", "cm"], "pass_pct", "keeps the ball more than most"),
+               ("direct", ["cb", "cm"], "long_pct", "plays more directly than most"),
+               ("creation", ["wide", "am", "cf"], "key_passes", "creates more chances than most"),
+               ("defence", ["fb", "cm"], "tackles", "defends more actively than most"),
+               ("duels", ["cb", "cf"], "duel_pct", "wins more of its duels than most")]
+DEPTH_MIN = 600     # a recent season of 600+ league minutes counts a player towards depth
+DROP_GAP = 25       # points of performance-in-role between first choice and the best alternative
+WEAK_PCT = 30       # first choice below this performance-in-role percentile
+RELY_SHARE = dict(goals=0.30, assists=0.30)
+STYLE_DIM, STYLE_PCT = 0.75, 30
 
 
 def squads(rows, prim, perf, players, team_of, teams, by_pid, metrics, invert, hist):
-    """Per current club: its squad by role family, with the evidence for depth, drop-offs, reliance and fit."""
+    """Per current club: its squad by role family, and findings, each tagged with what kind of
+    problem it is (depth, drop-off, individual, reliance, departure, possible style mismatch) and
+    the numbers behind it. Goalkeepers aren't covered: the data has no goalkeeping stats."""
     cur_rows = {t["tid"]: t for t in teams["rows"] if t["current"]}
-    last = {}  # last completed season's team row per club
-    for t in teams["rows"]:
-        if t["start"] == CURRENT_START - 1:
-            last[t["tid"]] = t
+    last = {t["tid"]: t for t in teams["rows"] if t["start"] == CURRENT_START - 1}
     fam_of = {i: r["family"] for i, r in enumerate(ROLES)}
 
-    def latest(pid, start_max=CURRENT_START):
-        c = [i for i in by_pid.get(pid, []) if rows[i]["start"] <= start_max and rows[i]["min"] >= 600 and prim[i] is not None]
-        return max(c, key=lambda i: (rows[i]["start"], rows[i]["min"])) if c else None
+    def latest(pid):
+        c = [i for i in by_pid.get(pid, []) if rows[i]["start"] >= CURRENT_START - 1 and rows[i]["min"] >= DEPTH_MIN and prim[i] is not None]
+        return max(c, key=lambda i: (rows[i]["start"], rows[i]["min"], rows[i]["id"])) if c else None
 
-    # How many players of each family a squad usually has (current squads, players with a recent 600-minute season).
-    fam_counts = defaultdict(list)
     squads_ = defaultdict(list)
     for pid, v in players.items():
         if v[4]:
             squads_[v[4]].append(pid)
-    for tid, pids in squads_.items():
-        c = Counter()
-        for p in pids:
-            i = latest(p)
-            if i is not None and rows[i]["start"] >= CURRENT_START - 1:
-                c[fam_of[prim[i]]] += 1
+    fam_counts = defaultdict(list)
+    for tid, pids in sorted(squads_.items()):
+        c = Counter(fam_of[prim[i]] for i in (latest(p) for p in pids) if i is not None)
         for f, _ in FAMILIES:
             fam_counts[f].append(c[f])
     typical = {f: dict(median=float(np.median(v)), p25=float(np.percentile(v, 25))) for f, v in fam_counts.items()}
 
+    def pct(i, metric):
+        k = metrics.index(metric)
+        return pct_good(hist[RKEYS[prim[i]]][metric], rows[i]["z"][k], invert[k])
+
     n = 0
+    all_findings = Counter()
     for tid, pids in sorted(squads_.items()):
-        trow = cur_rows.get(tid)
-        lrow = last.get(tid)
+        trow, lrow = cur_rows.get(tid), last.get(tid)
         members = []
         for p in sorted(pids):
             i = latest(p)
             cur_i = [j for j in by_pid.get(p, []) if rows[j]["start"] == CURRENT_START and team_of.get(rows[j]["id"]) == tid]
-            members.append(dict(pid=p, row=i, curMin=sum(rows[j]["min"] for j in cur_i), recent=i is not None and rows[i]["start"] >= CURRENT_START - 1))
-        # Who left: played 900+ for the club last season and isn't in its squad now.
-        left = []
+            members.append(dict(pid=p, row=i, family=fam_of[prim[i]] if i is not None else None, curMin=sum(rows[j]["min"] for j in cur_i)))
+        fam = defaultdict(list)
+        for m in members:
+            if m["family"]:
+                fam[m["family"]].append(m)
+        for f in fam:  # first choice: most league minutes for this club this season, then most recent minutes
+            fam[f].sort(key=lambda m: (-m["curMin"], -rows[m["row"]]["min"], m["pid"]))
+        findings = []
+        for f, _ in FAMILIES:
+            ms = fam.get(f, [])
+            if len(ms) < typical[f]["p25"] or not ms:
+                findings.append(dict(type="depth", family=f, have=len(ms), median=typical[f]["median"]))
+            if not ms:
+                continue
+            first = ms[0]
+            pf = perf[first["row"]]
+            if pf is not None and pf < WEAK_PCT and rows[first["row"]]["min"] >= REG:
+                findings.append(dict(type="individual", family=f, row=first["row"], perf=round(pf, 1)))
+            if len(ms) > 1:
+                alts = [m for m in ms[1:] if perf[m["row"]] is not None]
+                best_alt = max(alts, key=lambda m: perf[m["row"]]) if alts else None
+                if best_alt and pf is not None and pf - perf[best_alt["row"]] >= DROP_GAP:
+                    findings.append(dict(type="dropoff", family=f, row=first["row"], alt=best_alt["row"], gap=round(pf - perf[best_alt["row"]], 1)))
+        # Reliance and departures, from last season's league output for this club.
+        shares, left = [], []
         if lrow:
-            for i, r in enumerate(rows):
-                if r["skey"] == lrow["id"].split(":")[1] and team_of.get(r["id"]) == tid and r["min"] >= REG and r["pid"] not in pids:
-                    left.append(i)
-        # Shares of last season's team output (league), for reliance.
-        shares = []
-        if lrow:
-            team_season = [i for i, r in enumerate(rows) if r["skey"] == lrow["id"].split(":")[1] and team_of.get(r["id"]) == tid]
-            for key, lab in SHARE_KEYS:
+            sk = lrow["id"].split(":")[1]
+            team_season = [i for i, r in enumerate(rows) if r["skey"] == sk and team_of.get(r["id"]) == tid]
+            left = [i for i in team_season if rows[i]["min"] >= REG and rows[i]["pid"] not in pids]
+            for key in SHARE_KEYS:
                 total = lrow["gf"] if key == "goals" else sum(rows[i][key] for i in team_season)
-                if total >= 10:
-                    top = sorted(team_season, key=lambda i: -rows[i][key])[:3]
-                    shares.append(dict(key=key, total=total, top=[[i, rows[i][key]] for i in top]))
+                if total < 10:
+                    continue
+                top = sorted(team_season, key=lambda i: (-rows[i][key], rows[i]["id"]))[:3]
+                shares.append(dict(key=key, total=total, top=[[i, rows[i][key]] for i in top]))
+                lead = top[0]
+                if rows[lead][key] / total >= RELY_SHARE[key]:
+                    findings.append(dict(type="reliance", key=key, row=lead, share=round(rows[lead][key] / total, 3),
+                                         stayed=rows[lead]["pid"] in pids))
+            lost = {key: sum(rows[i][key] for i in left) for key in SHARE_KEYS}
+            lost_min = sum(rows[i]["min"] for i in left)
+            if left and (lrow["gf"] and lost["goals"] / lrow["gf"] >= 0.25 or lost_min >= 6000):
+                findings.append(dict(type="departed", rows=left, goals=lost["goals"], goalShare=round(lost["goals"] / lrow["gf"], 3) if lrow["gf"] else None,
+                                     minutes=lost_min))
+        # Possible style mismatch: the side's style leans on a stat its first choice is weak at.
+        style_row = trow if trow and trow.get("dims") and trow["pData"] >= 10 else lrow
+        if style_row and style_row.get("dims"):
+            dims = dict(zip([d["key"] for d in teams["meta"]["dims"]], style_row["dims"]))
+            for dim, fams, metric, words in STYLE_RULES:
+                if dims.get(dim) is None or dims[dim] < STYLE_DIM:
+                    continue
+                for f in fams:
+                    if fam.get(f):
+                        i = fam[f][0]["row"]
+                        p_ = pct(i, metric)
+                        if p_ is not None and p_ < STYLE_PCT:
+                            findings.append(dict(type="style", family=f, row=i, dim=dim, dimScore=round(dims[dim], 2), metric=metric,
+                                                 pct=round(p_, 1), words=words, teamSeason=style_row["id"]))
+        all_findings.update(x["type"] for x in findings)
         write(f"recruit/squads/{tid}.json", dict(tid=tid, current=trow["id"] if trow else None, last=lrow["id"] if lrow else None,
-                                                  members=members, left=left, shares=shares))
+                                                  members=members, left=left, shares=shares, findings=findings, typical=typical))
         n += 1
-    print(f"squad files: {n}")
+    print(f"squad files: {n}; findings {dict(all_findings)}")
     return typical
 
 
@@ -603,9 +656,13 @@ def fixtures(rows, prim, sec, fits, perf, players, team_of, teams, metrics, inve
     for name in ["Rodri", "Mohamed Salah", "Virgil van Dijk", "Trent Alexander-Arnold", "Erling Haaland", "Bukayo Saka", "N'Golo Kanté", "Kevin De Bruyne"]:
         c = [i for i, r in enumerate(rows) if r["name"] == name and r["min"] >= REG]
         for i in c:
-            out["roles"][rows[i]["id"]] = [RKEYS[prim[i]] if prim[i] is not None else None, RKEYS[sec[i]] if sec[i] is not None else None, CONF[0] if False else None]
+            out["roles"][rows[i]["id"]] = [RKEYS[prim[i]] if prim[i] is not None else None, RKEYS[sec[i]] if sec[i] is not None else None]
     for i in range(0, len(rows), 997):
         out["perf"][rows[i]["id"]] = {RKEYS[ri]: perf_in(ROLES[ri], rows[i]["z"], hist, metrics, invert) for ri in range(len(ROLES))}
+
+    # The browser only has the published (quantised) fits, so the reference answers use them too.
+    fits = [[None if f is None else round(f * QZ) / QZ for f in fr] for fr in fits]
+    cur_league = {t["tid"]: t["league"] for t in teams["rows"] if t["current"]}
 
     def zf(i):
         return [None if v is None else v / QZ for v in rows[i]["z"]]
@@ -625,7 +682,7 @@ def fixtures(rows, prim, sec, fits, perf, players, team_of, teams, metrics, inve
         for pid, v in sorted(players.items()):
             if not v[4] or pid == rows[t]["pid"] or (dest and v[4] == dest):
                 continue
-            c = [i for i in by_pid.get(pid, []) if rows[i]["min"] >= min_min]
+            c = [i for i in by_pid.get(pid, []) if rows[i]["min"] >= min_min and rows[i]["start"] >= CURRENT_START - 1]
             if not c:
                 continue
             i = max(c, key=lambda i: (rows[i]["start"], rows[i]["min"], rows[i]["id"]))
@@ -636,12 +693,12 @@ def fixtures(rows, prim, sec, fits, perf, players, team_of, teams, metrics, inve
                 continue
             if budget is not None and (v[2] is None or v[2] > budget):
                 continue
-            if leagues and rows[i]["league"] not in leagues:
+            if leagues and cur_league.get(v[4]) not in leagues:  # the league he plays in now
                 continue
             shared = [k for k in range(len(ROLES)) if fits[t][k] is not None and fits[i][k] is not None]
             role_sim = None
             if shared:
-                d = sum(abs(fits[t][k] - fits[i][k]) / QZ for k in shared) / len(shared)
+                d = sum(abs(fits[t][k] - fits[i][k]) for k in shared) / len(shared)
                 b = sum(base[RKEYS[k]] for k in shared) / len(shared)
                 role_sim = max(0.0, min(100.0, 100 * (1 - d / b)))
             style = sim100(zf(t), zf(i), w, gap)
