@@ -149,6 +149,60 @@ function leagueCard(league) {
     footer(accent, 'JOIN THE LEAGUE →'))
 }
 
+
+// ── Scout Lab cards (/og/sl.png?c=…, payload baked in by scripts/scout-lab/pages.mjs) ──
+function labHeader(right) {
+  const accent = C.brandBright
+  return h('div', { justifyContent: 'space-between', alignItems: 'center' },
+    h('div', { alignItems: 'center' },
+      h('div', { fontSize: 26, fontWeight: 800, letterSpacing: 3 }, text({ color: C.primary }, 'TRIVIVERSE'), text({ color: accent, marginLeft: 9 }, 'SCOUT LAB'))),
+    text({ fontSize: 22, fontWeight: 800, letterSpacing: 3, color: C.faint }, right))
+}
+function labFooter(cta) {
+  return h('div', { justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' },
+    h('div', { alignItems: 'center', height: 56, paddingLeft: 22, paddingRight: 28, borderRadius: 30, backgroundColor: C.surface, border: `1px solid ${C.borderStrong}` },
+      h('div', { width: 14, height: 14, borderRadius: 7, backgroundColor: C.brandBright, marginRight: 14 }),
+      text({ fontSize: 28, fontWeight: 800 }, 'triviverse.com/scout-lab')),
+    text({ fontSize: 24, fontWeight: 800, letterSpacing: 2, color: C.brandBright }, cta))
+}
+const pctBar = (label, pct) => h('div', { alignItems: 'center', marginTop: 14 },
+  text({ fontSize: 26, fontWeight: 800, width: 330, color: C.secondary }, clip(label, 22)),
+  h('div', { width: 420, height: 18, borderRadius: 9, backgroundColor: C.surface, marginRight: 20 },
+    h('div', { width: Math.round(420 * Math.max(0.04, Math.min(1, pct / 100))), height: 18, borderRadius: 9, backgroundColor: C.brandBright })),
+  text({ fontFamily: 'Bebas Neue', fontSize: 44, lineHeight: 1, color: C.primary }, `${Math.round(pct)}${['th', 'st', 'nd', 'rd'][(pct % 100 > 10 && pct % 100 < 14) ? 0 : pct % 10] || 'th'}`))
+
+function labPlayerCard(p) {
+  return frame(C.brandBright,
+    labHeader('PLAYER PROFILE'), rule(C.brandBright),
+    text({ fontFamily: 'Bebas Neue', fontSize: 96, lineHeight: 0.95, marginTop: 28, letterSpacing: 1 }, clip(p.n, 24).toUpperCase()),
+    text({ fontSize: 28, fontWeight: 500, color: C.muted, marginTop: 6 }, clip(`${p.c} · ${p.s}${p.p ? ` · ${p.p}` : ''}`, 64)),
+    text({ fontSize: 20, fontWeight: 800, letterSpacing: 3, color: C.brandBright, marginTop: 26 }, 'STANDOUT NUMBERS · LEAGUE PERCENTILE'),
+    h('div', { flexDirection: 'column' }, (p.s3 || []).slice(0, 3).map(([l, v]) => pctBar(l, Number(v) || 0))),
+    labFooter('SEE THE FULL PROFILE →'))
+}
+function labSimilarCard(p) {
+  const rows = (p.m || []).slice(0, 3)
+  return frame(C.brandBright,
+    labHeader('SIMILAR PLAYERS'), rule(C.brandBright),
+    text({ fontSize: 24, fontWeight: 800, letterSpacing: 4, color: C.brandBright, marginTop: 24 }, `CLOSEST MATCHES TO ${clip(p.n, 22).toUpperCase()} · ${p.s || ''}`),
+    h('div', { flexDirection: 'column', marginTop: 12 }, rows.map(([n, sub, score], i) => h('div', { alignItems: 'center', marginTop: i ? 14 : 0 },
+      text({ fontFamily: 'Bebas Neue', fontSize: 52, width: 54, color: C.faint }, String(i + 1)),
+      h('div', { flexDirection: 'column', width: 800 },
+        text({ fontFamily: 'Bebas Neue', fontSize: 58, lineHeight: 1, color: i ? C.secondary : C.primary }, clip(n, 26).toUpperCase()),
+        text({ fontSize: 22, fontWeight: 500, color: C.muted }, clip(sub, 50))),
+      h('div', { flexDirection: 'column', alignItems: 'flex-end', marginLeft: 'auto' },
+        text({ fontFamily: 'Bebas Neue', fontSize: 64, lineHeight: 1, color: i ? C.secondary : C.brandBright }, String(score)),
+        text({ fontSize: 16, fontWeight: 800, letterSpacing: 2, color: C.faint }, 'MATCH /100'))))),
+    labFooter('WHO PLAYS LIKE YOUR PLAYER? →'))
+}
+function labHubCard(p) {
+  return frame(C.brandBright,
+    labHeader('FOOTBALL ANALYTICS'), rule(C.brandBright),
+    text({ fontFamily: 'Bebas Neue', fontSize: 120, lineHeight: 0.95, marginTop: 40 }, clip(p.t || 'Scout Lab', 22).toUpperCase()),
+    text({ fontSize: 30, fontWeight: 500, color: C.secondary, marginTop: 18, width: 1000 }, clip(p.d, 150)),
+    labFooter('EXPLORE →'))
+}
+
 // ── fonts (served from the static assets, cached per isolate) ────────────────
 let fontsPromise = null
 function fonts(env, origin) {
@@ -186,6 +240,14 @@ export async function handleOg(request, env, ctx, lookupLeague) {
       const payload = decode(url.searchParams.get('c'))
       if (!payload || payload.k !== 'd') return new Response('bad request', { status: 400 })
       return await png(dayCard(payload), env, url, ctx)
+    }
+    if (p === '/og/sl.png') {
+      const payload = decode(url.searchParams.get('c'))
+      const card = { p: labPlayerCard, s: labSimilarCard, h: labHubCard }[payload?.k]
+      if (!card) return new Response('bad request', { status: 400 })
+      const res = await png(card(payload), env, url, ctx)
+      res.headers.set('cache-control', 'public, max-age=604800')
+      return res
     }
     const m = p.match(/^\/og\/l\/([A-Z0-9]{4,8})\.png$/)
     if (m) {

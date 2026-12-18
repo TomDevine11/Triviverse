@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { LEAGUES, fmt, num, ordinal, playerPath, word } from '../lab'
-import { finishText, loadClub, loadTeamShots, loadTeams, teamComparePath } from '../teams'
+import { finishText, loadClub, loadTeamShots, loadTeams, teamComparePath, teamPath } from '../teams'
 import { FOCUS, buttonQuiet } from '../kit'
 import { GROUPS, LEAGUE_COLOR } from '../palette'
 import { Crest, Explain, Eyebrow, Segmented } from '../ui'
@@ -13,9 +13,12 @@ import ShotMap from '../charts/ShotMap'
 import PositionChart from '../charts/PositionChart'
 import CreateContent from '../studio/CreateContent'
 import { plans } from '../studio/context'
+import { idFromSlug } from '../slug'
+import Share from '../Share'
+import { remember } from '../recentStore'
 
 export default function Team() {
-  const { tid } = useParams()
+  const tid = idFromSlug(useParams().tid)
   const [data, setData] = useState(null), [error, setError] = useState(false)
   const [got, setGot] = useState({ tid: null })
   useEffect(() => { loadTeams().then(setData).catch(() => setError(true)) }, [])
@@ -46,7 +49,8 @@ function Profile({ data, club, list }) {
     const box = chips.current, a = el.getBoundingClientRect(), b = box.getBoundingClientRect()
     box.scrollLeft += a.left - b.left - (b.width - a.width) / 2
   }, [r.skey])
-  useEffect(() => { document.title = `${r.name}, ${r.season}: style, results and squad | Triviverse Scout Lab` }, [r])
+  useEffect(() => { document.title = `${r.name} stats and playing style, ${r.season} | Scout Lab` }, [r])
+  useEffect(() => { remember({ path: teamPath(r), name: r.name, sub: `Team · ${r.season}` }) }, [r])
   const series = useMemo(() => s.series.map(([date, opp, home, gf, ga, pos, poss, shots, shotsAg, xg, xga]) => ({ date, opp, home, gf, ga, pos, poss, shots, shotsAg, xg, xga })), [s])
   const oppName = id => club.opponents[id] ?? id
 
@@ -67,6 +71,7 @@ function Profile({ data, club, list }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {hasSquad(r.tid) && <Link to={squadPath(r.tid)} className={buttonQuiet}>Audit the current squad</Link>}
+            <Share url={teamPath(r)} title={`${r.name}: stats and playing style`} type="team" />
             <CreateContent plan={plans.team(r.tid, r.season)} />
           </div>
         </div>

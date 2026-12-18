@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { idFromSlug } from '../slug'
 import { explain, metricWeights, neighbours } from '../engine'
-import { LEAGUES, num, playerPath, surname } from '../lab'
+import { LEAGUES, num, playerPath, similarPlayerPath, surname } from '../lab'
 import { FOCUS, buttonQuiet } from '../kit'
 import { Crest, Explain, Fold, Meta, PlayerSearch, Segmented, Slider } from '../ui'
 import Orbit from '../charts/Orbit'
@@ -12,6 +13,8 @@ import { Figure } from '../viz/Figure'
 import { popEntry } from '../ask/common'
 import CreateContent from '../studio/CreateContent'
 import { plans } from '../studio/context'
+import Share from '../Share'
+import { track } from '../../utils/analytics'
 
 const STARTERS = ['Florian Wirtz', 'Lamine Yamal', 'Rodri', 'Erling Haaland', 'Virgil van Dijk', 'Bukayo Saka', 'Declan Rice', 'Pedri']
 const ERAS = [{ value: 'ALL', label: 'Any' }, { value: 'OLD', label: '2014–20' }, { value: 'NEW', label: '2020–' }, { value: 'SAME', label: 'Same' }]
@@ -38,7 +41,7 @@ const readEmphasis = (sp, dims) => {
 // Everything that defines an experiment can be shared as a link. State lives in React and
 // is copied to the URL after a pause: a slider drag fires far faster than browsers allow
 // the address bar to change, and reading back from it would lose quick successive moves.
-function useExperiment(data) {
+function useExperiment(data, initial = null) {
   const [sp, setSp] = useSearchParams()
   const dims = data.dimensions
   const url = sp.toString()
@@ -57,7 +60,7 @@ function useExperiment(data) {
   const state = useMemo(() => {
     const q = new URLSearchParams(local)
     return {
-      subject: data.byId.get(q.get('player')) || latest(data, STARTERS[0]),
+      subject: data.byId.get(q.get('player')) || (initial && data.byId.get(initial)) || latest(data, STARTERS[0]),
       emphasis: readEmphasis(q, data.dimensions),
       min: Math.min(2700, Math.max(data.showMinutes, Number(q.get('min')) || data.refMinutes)),
       league: LEAGUES[q.get('league')] ? q.get('league') : 'ALL',
@@ -67,7 +70,7 @@ function useExperiment(data) {
       method: q.get('method') === 'cosine' ? 'cosine' : 'cityblock',
       vs: q.get('vs') || null,
     }
-  }, [local, data])
+  }, [local, data, initial])
 
   /** `emphasis` replaces all six; `nudge` ({ dimension: value }) changes just those given. */
   const set = patch => setLocal(prev => {
@@ -85,8 +88,8 @@ function useExperiment(data) {
   return [state, set]
 }
 
-export default function Similarity({ data }) {
-  const [exp, set] = useExperiment(data)
+export default function Similarity({ data, initial = null }) {
+  const [exp, set] = useExperiment(data, initial)
   const { metrics, dimensions: dims } = data
   const [limit, setLimit] = useState(5)
   const detail = useRef(null)
@@ -110,14 +113,21 @@ export default function Similarity({ data }) {
   }, [exp.subject, pool, metrics])
   const changed = weightKey !== '1-1-1-1-1-1' || exp.method !== 'cityblock'
 
-  useEffect(() => { document.title = `Who plays like ${exp.subject.name} (${exp.subject.season})? | Triviverse Scout Lab` }, [exp.subject])
+  useEffect(() => { document.title = `Players similar to ${exp.subject.name} (${exp.subject.season}): closest statistical matches | Scout Lab` }, [exp.subject])
 
   const compare = id => {
     set({ vs: id })
+    track('scoutlab_compare', { type: 'player' })
     requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
   }
   const pickSubject = p => { set({ player: p.id, vs: null }); setLimit(5) }
   const self = exp.method === 'cityblock' ? data.twin.self : null
+  // Share the permanent page (it has its own preview image) when the subject is the season it
+  // describes; the rest of the settings ride along in the query string.
+  const { search } = useLocation()
+  const permanent = data.byPlayer.get(exp.subject.pid)?.filter(r => r.min >= data.refMinutes).at(-1)?.id === exp.subject.id
+  const rest = new URLSearchParams(search); rest.delete('player')
+  const shareUrl = permanent ? `${similarPlayerPath(exp.subject)}${rest.size ? `?${rest}` : ''}` : null
 
   return (
     <>
@@ -131,6 +141,7 @@ export default function Similarity({ data }) {
         <div>
           <PlayerSearch players={data.players} onPick={pickSubject} placeholder="Choose a player and season" seasons />
           <div className="mt-3 flex flex-wrap gap-2">
+            <Share size="sm" url={shareUrl} title={`Players similar to ${exp.subject.name}`} type={chosen && exp.vs ? 'compare' : 'similar'} />
             <CreateContent size="sm" plan={plans.similar(exp.subject, exp.subject.season)} label="Create content: closest matches" />
             {chosen && <CreateContent size="sm" plan={plans.compare(exp.subject, chosen.player)} label={`Create content: v ${surname(chosen.player.name)}`} />}
           </div>
@@ -290,4 +301,16 @@ function Row({ r, rank, subject, w, metrics, on, was, onClick }) {
       </button>
     </li>
   )
+}
+
+/**
+ * /scout-lab/similar/<name>-<id>: the permanent "players similar to" page. Opens the tool on
+ * the player's latest regular season (the same one the prerendered page describes).
+ */
+export function SimilarFor({ data }) {
+  const pid = idFromSlug(useParams().slug)
+  const rows = data.byPlayer.get(pid) || []
+  const row = rows.filter(r => r.min >= data.refMinutes).at(-1) || rows.at(-1)
+  if (!row) return <Navigate to="/scout-lab/similar" replace />
+  return <Similarity key={row.id} data={data} initial={row.id} />
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { metricWeights, neighbours } from '../engine'
-import { LEAGUES, POS, dimScores, fmt, loadPlayer, num, ordinal, similarPath, surname, word } from '../lab'
+import { LEAGUES, POS, dimScores, fmt, loadPlayer, num, ordinal, playerPath, similarPath, surname, word } from '../lab'
 import { FOCUS, buttonQuiet } from '../kit'
 import { LEAGUE_COLOR } from '../palette'
 import { Crest, Eyebrow, Explain } from '../ui'
@@ -13,12 +13,16 @@ import Heatmap from '../charts/Heatmap'
 import PlayerRecruit from './PlayerRecruit'
 import CreateContent from '../studio/CreateContent'
 import { plans } from '../studio/context'
+import { idFromSlug } from '../slug'
+import Share from '../Share'
+import { remember } from '../recentStore'
 
 const CAREER = [['dim:shooting', 'Shooting'], ['dim:creating', 'Creating'], ['dim:passing', 'Passing'], ['dim:carrying', 'On the ball'], ['dim:defending', 'Defending'],
   ['goals', 'Goals'], ['key_passes', 'Key passes'], ['dribbles', 'Dribbles'], ['passes', 'Passes'], ['tackles', 'Tackles'], ['x:xg', 'xG']]
 
 export default function Player({ index }) {
-  const { id } = useParams()
+  const { id: slug } = useParams()
+  const id = idFromSlug(slug)
   const [sp, setSp] = useSearchParams()
   const [got, setGot] = useState({ id: null })
   useEffect(() => {
@@ -54,7 +58,8 @@ function Profile({ player, index, sp, setSp }) {
     const box = chips.current, a = el.getBoundingClientRect(), b = box.getBoundingClientRect()
     box.scrollLeft += a.left - b.left - (b.width - a.width) / 2
   }, [s.key])
-  useEffect(() => { document.title = `${player.name}, ${s.season}: style, matches and shots | Triviverse Scout Lab` }, [player, s])
+  useEffect(() => { document.title = `${player.name} stats ${s.season}: playing style, percentiles and similar players | Scout Lab` }, [player, s])
+  useEffect(() => { remember({ path: playerPath({ pid: player.id, name: player.name }), name: player.name, sub: `${s.club.split(' / ').at(-1)} · ${s.season}` }) }, [player, s])
 
   const [clubs, setClubs] = useState(null)
   useEffect(() => { loadClubs().then(c => setClubs(new Map(c.map(x => [x.name, x])))).catch(() => {}) }, [])
@@ -71,7 +76,10 @@ function Profile({ player, index, sp, setSp }) {
             <h1 className="text-display-lg font-display text-primary leading-none">{player.name}</h1>
             <p className="mt-1 text-body text-secondary">{bio.join(' · ')}</p>
           </div>
-          <CreateContent plan={plans.player({ pid: player.id, season: s.season })} />
+          <div className="flex flex-wrap gap-2">
+            <Share url={playerPath({ pid: player.id, name: player.name })} title={`${player.name}: stats and playing style`} type="player" />
+            <CreateContent plan={plans.player({ pid: player.id, season: s.season })} />
+          </div>
         </div>
         <div className="mt-5">
           <div className="pb-2 text-caption font-semibold text-muted">Season</div>

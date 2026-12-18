@@ -8,6 +8,8 @@ const shardFiles = import.meta.glob('./data/players/*.json')
 const archFiles = import.meta.glob('./data/arch/*.json')
 const shardP = new Map(), archP = new Map()
 
+import { slugFor } from './slug.js'
+
 export const LEAGUES = { PL: 'Premier League', LL: 'La Liga', SA: 'Serie A', BL: 'Bundesliga', L1: 'Ligue 1' }
 export const POS = { DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' }
 
@@ -105,7 +107,9 @@ function erf(x) { // Abramowitz and Stegun 7.1.26
   return s * (1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a))
 }
 
-export const playerPath = (p, skey) => `/scout-lab/players/${p.pid ?? p.id}${skey ? `?season=${skey}` : ''}`
+export const playerPath = (p, skey) => `/scout-lab/players/${slugFor(p.name, p.pid ?? p.id)}${skey ? `?season=${skey}` : ''}`
+/** The permanent "players similar to" page for a player (his latest regular season). */
+export const similarPlayerPath = p => `/scout-lab/similar/${slugFor(p.name, p.pid ?? p.id)}`
 export const similarPath = (rid, vs) => `/scout-lab/similar?player=${encodeURIComponent(rid)}${vs ? `&vs=${encodeURIComponent(vs)}` : ''}`
 
 /** A standard score in words. */

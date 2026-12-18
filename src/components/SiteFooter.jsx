@@ -12,6 +12,7 @@
 export default function SiteFooter() {
   const links = [
     ['/articles', 'Articles'],
+    ['/scout-lab', 'Scout Lab'],
     ['/about', 'About'],
     ['/contact', 'Contact'],
     ['/privacy', 'Privacy'],

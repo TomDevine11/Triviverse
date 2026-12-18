@@ -10,6 +10,7 @@ import { Wait } from './Teams'
 import Fingerprint from '../charts/Fingerprint'
 import CreateContent from '../studio/CreateContent'
 import { plans } from '../studio/context'
+import Share from '../Share'
 
 const DEFAULT = ['Manchester City', '2017/18']
 
@@ -38,7 +39,7 @@ function Pick({ data }) {
         <Picker label="First team" color={SUBJECT} value={a} data={data} onChange={id => set('a', id)} />
         <Picker label="Second team" color={MATCH} value={b} data={data} onChange={id => set('b', id)} />
       </div>
-      {a.id !== b.id && <div className="pb-6"><CreateContent plan={plans.teamCompare(a, b)} label="Create content from this comparison" /></div>}
+      {a.id !== b.id && <div className="pb-6 flex flex-wrap gap-2"><Share title={`${a.name} ${a.season} v ${b.name} ${b.season}`} type="team_compare" /><CreateContent plan={plans.teamCompare(a, b)} label="Create content from this comparison" /></div>}
       {a.id === b.id ? <p className="py-16 text-center text-body-lg text-muted">Pick two different team-seasons.</p> : <Loaded key={`${a.id}|${b.id}`} a={a} b={b} data={data} />}
     </>
   )

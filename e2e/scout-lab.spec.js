@@ -93,7 +93,7 @@ test('the global search opens a profile', async ({ page }) => {
   await page.goto('/scout-lab')
   await page.getByRole('navigation', { name: 'Scout Lab' }).locator('..').getByRole('combobox').fill('saka')
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(new RegExp(`/scout-lab/players/${SAKA}`))
+  await expect(page).toHaveURL(new RegExp(`/scout-lab/players/([a-z0-9-]+-)?${SAKA}`))
 })
 
 test('player types: league-season, groups, players and the K-Means replay respond', async ({ page }) => {
@@ -153,7 +153,7 @@ test('global search finds clubs and opens the team profile', async ({ page }) =>
   const box = page.getByRole('combobox', { name: 'Search for a player or club' })
   await box.fill('arsenal')
   await page.getByRole('option', { name: /Arsenal.*Club/ }).click()
-  await expect(page).toHaveURL(new RegExp(`/scout-lab/teams/${ARSENAL}\\?season=`))
+  await expect(page).toHaveURL(new RegExp(`/scout-lab/teams/([a-z0-9-]+-)?${ARSENAL}\\?season=`))
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Arsenal')
 })
 
@@ -169,7 +169,7 @@ test('style map: a question lights up teams, a team opens its panel, the panel l
   await expect(panel.getByRole('heading', { name: 'Closest team-seasons' })).toBeVisible()
   await expect(panel.getByRole('list').last().getByRole('listitem')).toHaveCount(5)
   await panel.getByRole('link', { name: 'Open profile' }).click()
-  await expect(page).toHaveURL(/\/scout-lab\/teams\/\d+\?season=/)
+  await expect(page).toHaveURL(/\/scout-lab\/teams\/([a-z0-9-]+-)?\d+\?season=/)
   await expect(page.getByRole('heading', { name: 'League position, match by match' })).toBeVisible()
 })
 
@@ -204,7 +204,7 @@ test('team profile: seasons switch, partial seasons explain themselves, the squa
   await table.getByRole('link', { name: 'Erling Haaland' }).click()
   await expect(page).toHaveURL(/\/scout-lab\/players\/\w+\?season=2023-24-PL/)
   await page.getByRole('link', { name: /Manchester City in 2023\/24: the team’s profile/ }).click()
-  await expect(page).toHaveURL(new RegExp(`/scout-lab/teams/${CITY}\\?season=2023-24-PL`))
+  await expect(page).toHaveURL(new RegExp(`/scout-lab/teams/([a-z0-9-]+-)?${CITY}\\?season=2023-24-PL`))
 })
 
 test('team profile: shots for and against, with xG only from 2022/23', async ({ page }) => {

@@ -1,9 +1,9 @@
 // Head data for the Scout Lab routes: used by the app and by scripts/scout-lab/prerender.mjs.
 import { SITE_URL } from '../seo/seoConfig.js'
 
-// Unlisted while Tom decides how to launch it: pages work, but carry noindex and stay
-// out of the sitemap and the site's navigation. Set to true to launch.
-export const LISTED = false
+// Launched 2026-12-18 (Tom). Set to false to take Scout Lab back out of search: pages then
+// carry noindex and leave the sitemap, llms.txt and the site navigation.
+export const LISTED = true
 
 export const LAB_ROUTES = [
   {

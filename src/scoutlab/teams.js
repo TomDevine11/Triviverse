@@ -4,6 +4,7 @@
 // Missing values stay null throughout: a metric the source doesn't cover is never zero.
 
 import { LEAGUES, fold } from './lab'
+import { slugFor } from './slug.js'
 
 let teamsP, clubsP, demoP
 const teamFiles = import.meta.glob('./data/teams/*.json')
@@ -84,7 +85,7 @@ export async function loadTeamShots(skey, tid) {
   return { for: (f.shots[tid] || []).map(expand), against }
 }
 
-export const teamPath = (r, skey) => `/scout-lab/teams/${r.tid ?? r.id}${skey ? `?season=${skey}` : ''}`
+export const teamPath = (r, skey) => `/scout-lab/teams/${slugFor(r.name, r.tid ?? r.id)}${skey ? `?season=${skey}` : ''}`
 export const teamComparePath = (a, b) => `/scout-lab/teams/compare?a=${encodeURIComponent(a)}${b ? `&b=${encodeURIComponent(b)}` : ''}`
 export const teamLabel = r => `${r.name} ${r.season}`
 

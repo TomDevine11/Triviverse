@@ -273,6 +273,31 @@
       "baseline": "All articles together: 60 Google clicks in the 28 days to 2026-12-10.",
       "status": "open",
       "conclusion": null
+    },
+    {
+      "id": "EXP-011",
+      "hypothesis": "Scout Lab's ~6,900 data-generated pages (player stats, 'players similar to X', club style) capture long-tail demand that autocomplete shows exists ('players similar to rodri/declan rice/caicedo', '<player> stats', '<player> passing stats') and that no Triviverse page served before; AI search agents can cite them.",
+      "change": "Launched Scout Lab (noindex removed): prerendered /scout-lab/players/<name>-<id> (3,844), /scout-lab/similar/<name>-<id> (2,946), /scout-lab/teams/<name>-<id> (151), sitemap-scout-lab.xml, llms.txt section, share images, links from the home page and footer.",
+      "prs": [],
+      "shippedAt": "2026-12-18",
+      "targets": {
+        "pages": [
+          "/scout-lab/similar/",
+          "/scout-lab/players/",
+          "/scout-lab/teams/"
+        ],
+        "queries": [
+          "players similar to",
+          "player stats",
+          "playing style"
+        ]
+      },
+      "metric": "impressions",
+      "expected": "up",
+      "baseline": "Scout Lab was noindex until 2026-12-18: zero impressions; GA4 ≈127 real page views per 30 days (npm run scout-lab-growth).",
+      "status": "open",
+      "conclusion": null,
+      "check": "npm run scout-lab-growth after 14 and 28 days: indexed page count (GSC pages seen), impressions by page type, AI-assistant sessions, against the break-even of ~7,800 real page views/month at £5 RPM."
     }
   ]
 }
