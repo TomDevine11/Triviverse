@@ -8,6 +8,8 @@
 // In-content ads go only inside elements with the class `tv-prose` (game guides, the
 // home page's About text, article bodies): the Journey dashboard's Content Selector is
 // set to `.tv-prose`. Never put that class on game UI.
+import { isAdFreeFile } from '../../src/ads/adFree.js'
+
 export const MEDIAVINE_SITE_ID = '3e8bc660-7853-431e-8d69-d2a0616d6784'
 
 // Pages a visitor opens to read policy or get in touch. No ads there.
@@ -22,7 +24,7 @@ const style = '<style>.consumer-privacy-footer-btn{color:#a78bfa!important;text-
 
 // `file` is the page's path inside dist, after route files are flattened.
 export function withMediavine(html, file, id = MEDIAVINE_SITE_ID) {
-  if (!id || NO_ADS.has(file) || html.includes('scripts.scriptwrapper.com')) return html
+  if (!id || NO_ADS.has(file) || isAdFreeFile(file.split('\\').join('/')) || html.includes('scripts.scriptwrapper.com')) return html
   return html.replace('</head>', `${tag(id)}\n${style}\n</head>`)
 }
 
