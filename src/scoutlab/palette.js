@@ -24,3 +24,11 @@ const SHAPES = {
   triangle: r => { const a = r * 1.15; return `M0,${-a}L${a},${a * 0.85}L${-a},${a * 0.85}Z` },
 }
 export const shapePath = (shape, r) => SHAPES[shape](r)
+
+// Shot maps: goals in the success green, everything else quiet; marker size is the chance's xG.
+export const GOAL = '#4ade80'
+export const SHOT = '#8c89a3'
+// Heatmap ramp: one hue, transparent to bright, on the pitch's dark green-free board.
+export const HEAT = [124, 58, 237] // brand purple, as rgb for opacity steps
+export const PITCH_LINE = 'rgba(236, 235, 242, 0.14)'
+export const LEAGUE_COLOR = { PL: '#9887ef', LL: '#e76624', SA: '#338ced', BL: '#e24d8b', L1: '#00a888' }

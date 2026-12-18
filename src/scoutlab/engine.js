@@ -1,9 +1,9 @@
 // The Scout Lab analytical engine: pure functions, no React, no I/O.
 //
-// The Python pipeline (scripts/scout-lab) prepares the statistics and the scaler.
-// Nearest-neighbour search and K-Means run here, because weights and filters change
-// with every drag of a slider. Both are exact (brute force over ~360 players), and
-// test/scoutlab.test.js checks them against scikit-learn's own answers.
+// The Python pipeline (scripts/scout-lab/build_lab.py) prepares standard scores, scaled within
+// each league-season. Nearest-neighbour search and K-Means run here, because weights and
+// filters change with every drag of a slider. Both are exact (brute force, ~13,000
+// player-seasons at most), and test/scoutlab.test.js checks them against the pipeline.
 
 /** Equal say for every dimension, then scaled by the user's emphasis. Sums to 1. */
 export function metricWeights(metrics, emphasis = {}) {
@@ -67,7 +67,7 @@ export function neighbours(query, pool, { w, metrics, method = 'cityblock' }) {
       out.push({ player: p, distance: d, score: 100 * (1 - d / baseline(query.z, p.z, w, metrics)) })
     }
   }
-  return out.sort((a, b) => a.distance - b.distance || a.player.id - b.player.id)
+  return out.sort((a, b) => a.distance - b.distance || (a.player.id < b.player.id ? -1 : 1))
 }
 
 /** Metric by metric: how each gap feeds the total distance. Shares sum to 1. */

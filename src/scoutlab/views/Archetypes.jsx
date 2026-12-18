@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { LEAGUES, archSeasons, loadArch, playerPath, similarPath } from '../lab'
 import { featureMatrix, kmeansSteps, project, squaredDistance, whyGroup } from '../engine'
 import { fmt, surname } from '../lab'
 import { FOCUS, buttonPrimary, buttonQuiet } from '../kit'
@@ -10,14 +11,46 @@ const DEFAULT_K = { ALL: 7, DEF: 4, MID: 5, FWD: 4 }
 const POPS = [{ value: 'ALL', label: 'Everyone' }, { value: 'DEF', label: 'Defenders' }, { value: 'MID', label: 'Midfielders' }, { value: 'FWD', label: 'Forwards' }]
 const STEP_MS = 1000, LATE_STEP_MS = 450 // slow while the big moves happen
 
-export default function Archetypes({ data, arch }) {
+const SEASON_KEYS = [...archSeasons].sort((a, b) => b.localeCompare(a))
+const DEFAULT_SEASON = SEASON_KEYS.find(k => k.startsWith('2025-26-PL')) || SEASON_KEYS[0]
+
+/** Loads the chosen league-season's model, then draws the map. */
+export default function Archetypes({ data }) {
   const [sp, setSp] = useSearchParams()
+  const skey = SEASON_KEYS.includes(sp.get('season')) ? sp.get('season') : DEFAULT_SEASON
+  const [arch, setArch] = useState(null)
+  useEffect(() => { let live = true; loadArch(skey).then(a => live && setArch(a)); return () => { live = false } }, [skey])
+  const ready = arch?.key === skey ? arch : null
+  const change = v => setSp(prev => { const n = new URLSearchParams(prev); n.set('season', v); n.delete('player'); n.delete('k'); return n }, { replace: true, preventScrollReset: true })
+  return (
+    <>
+      <section className="pt-6 pb-4">
+        <h1 className="text-display-lg font-display text-primary text-balance">What kinds of player are there?</h1>
+        <p className="mt-2 text-body-lg text-secondary max-w-[62ch]">An algorithm sorts one league-season’s regulars by how they play, without being told anyone’s position. The group names come from what each group does most.</p>
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1.5 text-caption font-semibold text-secondary">League
+            <select value={skey.slice(8)} onChange={e => change(SEASON_KEYS.find(k => k.endsWith(e.target.value) && k.startsWith(skey.slice(0, 7))) || SEASON_KEYS.find(k => k.endsWith(e.target.value)))}
+              className={`h-btn rounded-lg border border-border-strong bg-board px-3 text-body text-primary ${FOCUS}`}>
+              {Object.entries(LEAGUES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select></label>
+          <label className="flex flex-col gap-1.5 text-caption font-semibold text-secondary">Season
+            <select value={skey} onChange={e => change(e.target.value)} className={`h-btn rounded-lg border border-border-strong bg-board px-3 text-body text-primary tabular-nums ${FOCUS}`}>
+              {SEASON_KEYS.filter(k => k.endsWith(skey.slice(8))).map(k => <option key={k} value={k}>{k.slice(0, 7).replace('-', '/')}</option>)}
+            </select></label>
+        </div>
+      </section>
+      {ready ? <TypeMap key={skey} data={data} arch={ready} skey={skey} sp={sp} setSp={setSp} /> : <div className="min-h-[60vh] grid place-items-center text-body text-muted" role="status">Loading the map…</div>}
+    </>
+  )
+}
+
+function TypeMap({ data, arch, skey, sp, setSp }) {
   const popKey = arch.populations[sp.get('pop')] ? sp.get('pop') : 'ALL'
   const pop = arch.populations[popKey]
   const ks = Object.keys(pop.solutions).map(Number)
   const k = ks.includes(Number(sp.get('k'))) ? Number(sp.get('k')) : DEFAULT_K[popKey]
   const sol = pop.solutions[k]
-  const selected = data.byId.get(Number(sp.get('player')))
+  const selected = data.byId.get(sp.get('player'))
   const selIdx = selected ? pop.ids.indexOf(selected.id) : -1
   const [group, setGroup] = useState(null)
   const [step, setStep] = useState(null) // null = finished result, otherwise the replay frame
@@ -30,8 +63,8 @@ export default function Archetypes({ data, arch }) {
     return n
   }, { replace: true, preventScrollReset: true })
 
-  const players = useMemo(() => pop.ids.map(id => data.byId.get(id)), [pop, data])
-  const X = useMemo(() => featureMatrix(players.map(p => p.v), pop, arch.weights, data.clip), [players, pop, arch, data])
+  const players = useMemo(() => pop.ids.map((id, n) => ({ ...data.byId.get(id), v: pop.v[n] })), [pop, data])
+  const X = useMemo(() => featureMatrix(pop.v, pop, data.weights, data.clip), [pop, data])
   // The same K-Means scikit-learn ran, step by step, from the same starting players.
   const steps = useMemo(() => kmeansSteps(X, sol.init), [X, sol])
   const frame = step == null ? steps.at(-1) : steps[Math.min(step, steps.length - 1)]
@@ -45,18 +78,18 @@ export default function Archetypes({ data, arch }) {
 
   const axes = useMemo(() => {
     const ends = l => {
-      const r = l.map((v, i) => ({ v: v / Math.sqrt(arch.weights[i]), m: metrics[i] })).sort((a, b) => b.v - a.v)
+      const r = l.map((v, i) => ({ v: v / Math.sqrt(data.weights[i]), m: metrics[i] })).sort((a, b) => b.v - a.v)
       const phrase = (xs, side) => { const s = xs.slice(0, 2).map(x => x.m[side]).join(', '); return s[0].toUpperCase() + s.slice(1) }
       // The low end: stats that rise in the other direction, or simply less of the first two.
       return [r.at(-1).v < -0.5 * r[0].v ? phrase([...r].reverse(), 'hi') : phrase(r, 'lo'), phrase(r, 'hi')]
     }
     return { x: ends(pop.pca.loadings[0]), y: ends(pop.pca.loadings[1]) }
-  }, [pop, arch, metrics])
+  }, [pop, data.weights, metrics])
 
   const top = i => sol.groups[i].z.map((z, j) => ({ z, m: metrics[j], j })).sort((a, b) => Math.abs(b.z) - Math.abs(a.z))
   const tip = p => {
     const g = frame.labels[pop.ids.indexOf(p.id)]
-    return (step == null ? top(g).slice(0, 4) : metrics.map((m, j) => ({ m, j })).filter(x => ['xa', 'npxg', 'interceptions', 'touches'].includes(x.m.key)))
+    return (step == null ? top(g).slice(0, 4) : metrics.map((m, j) => ({ m, j })).filter(x => ['key_passes', 'shots', 'tackles', 'touches'].includes(x.m.key)))
       .map(({ m, j }) => ({ label: m.short, value: fmt(p.v[j], m) }))
   }
   const change = patch => { setGroup(null); setStep(null); set(patch) }
@@ -65,12 +98,9 @@ export default function Archetypes({ data, arch }) {
 
   return (
     <>
-      <section className="pt-4 pb-6">
-        <h1 className="text-display-lg font-display text-primary text-balance">What kinds of player are there?</h1>
-        <p className="mt-2 text-body-lg text-secondary max-w-[62ch]">
-          An algorithm sorted these {pop.ids.length} players by how they play. {popKey === 'ALL' ? 'It was never told anyone’s position.' : 'Same listed position, very different jobs.'} The group names come from what each group does most.
-        </p>
-      </section>
+      <p className="pb-5 text-body text-secondary max-w-[62ch]">
+        {pop.ids.length} {popKey === 'ALL' ? 'regulars' : pop.label.toLowerCase()} with 900+ minutes in {skey.slice(0, 7).replace('-', '/')} {LEAGUES[skey.slice(8)]}. {popKey === 'ALL' ? 'It was never told anyone’s position.' : 'Same listed position, very different jobs.'}
+      </p>
 
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 pb-5">
         <div className="w-full sm:w-auto"><div className="pb-1.5 text-title font-semibold text-primary"><Explain id="clustering">Players</Explain></div>
@@ -84,7 +114,7 @@ export default function Archetypes({ data, arch }) {
               </button>
             ))}
           </div></div>
-        <div className="w-full sm:w-64 lg:ml-auto"><PlayerSearch players={players} onPick={p => pickPlayer(p.id)} placeholder="Find a player" /></div>
+        <div className="w-full sm:w-64 lg:ml-auto"><PlayerSearch players={players} onPick={p => pickPlayer(p.id)} placeholder="Find a player" seasons /></div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -106,8 +136,8 @@ export default function Archetypes({ data, arch }) {
         </section>
 
         <aside ref={side} aria-label="Details" className="min-w-0 scroll-mt-4">
-          {selIdx >= 0 ? <PlayerPanel {...{ p: selected, x: X[selIdx], centers: steps.at(-1).centers, label: sol.labels[selIdx], sol, metrics, pop }} onClose={() => set({ player: null })} onGroup={pickGroup} />
-            : group != null ? <GroupPanel {...{ g: sol.groups[group], i: group, traits: top(group), pop, data }} onClose={() => setGroup(null)} onPlayer={pickPlayer} />
+          {selIdx >= 0 ? <PlayerPanel {...{ p: players[selIdx], x: X[selIdx], centers: steps.at(-1).centers, label: sol.labels[selIdx], sol, metrics, pop }} onClose={() => set({ player: null })} onGroup={pickGroup} />
+            : group != null ? <GroupPanel {...{ g: sol.groups[group], i: group, traits: top(group), pop, data, roles: players.reduce((o, p, j) => (sol.labels[j] === group ? { ...o, [p.pos]: (o[p.pos] || 0) + 1 } : o), {}) }} onClose={() => setGroup(null)} onPlayer={pickPlayer} />
               : <GroupList {...{ sol, data }} onGroup={pickGroup} />}
         </aside>
       </div>
@@ -115,7 +145,7 @@ export default function Archetypes({ data, arch }) {
       <section className="pt-12">
         <h2 className="text-display-md font-display text-primary pb-3">How this works</h2>
         <Fold title="Sorting players nobody has labelled" open>
-          <p>Each player becomes 27 numbers, scaled so no stat dominates and each of the six areas counts equally. K-Means then looks for groups of players whose numbers sit close together.</p>
+          <p>Each player becomes {metrics.length} numbers, scaled so no stat dominates and each of the six areas counts equally. K-Means then looks for groups of players whose numbers sit close together.</p>
           <p>Press “Watch it sort them” to see the real calculation, round by round. A few players act as the first centres, everyone joins the nearest, the centres move, and players switch until it settles.</p>
         </Fold>
         <Fold title="Where the group names come from">
@@ -124,7 +154,7 @@ export default function Archetypes({ data, arch }) {
         <Fold title="How far to trust it">
           <p>Playing styles overlap, so the edges are soft. At {k} groups the average silhouette score is {sol.silhouette.toFixed(2)}, on a scale where 1 means clean separation and 0 means groups running into each other. That’s normal for footballers: think regions on a map, not boxes.</p>
           <p>Open any player to see how firmly they belong. Borderline players are often the most interesting ones.</p>
-          <p>A few of the 306 have too few shots or headers to judge a rate. Clustering can’t skip a stat, so those gaps are filled with the middle value for the players shown.</p>
+          <p>A few of the {pop.ids.length} have too few shots or passes to judge a rate. Clustering can’t skip a stat, so those gaps are filled with the middle value for the players shown.</p>
         </Fold>
       </section>
     </>
@@ -156,8 +186,8 @@ function GroupList({ sol, data, onGroup }) {
 
 const Back = ({ onClick }) => <button type="button" onClick={onClick} className={`h-btn -ml-2 px-2 rounded-md text-title font-semibold text-brand-bright hover:text-primary ${FOCUS}`}>‹ All groups</button>
 
-function GroupPanel({ g, i, traits, pop, data, onClose, onPlayer }) {
-  const roles = Object.entries(g.roles).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${n} ${{ DEF: 'defender', MID: 'midfielder', FWD: 'forward' }[r]}${n === 1 ? '' : 's'}`)
+function GroupPanel({ g, i, traits, pop, data, onClose, onPlayer, roles: counts }) {
+  const roles = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${n} ${{ DEF: 'defender', MID: 'midfielder', FWD: 'forward' }[r]}${n === 1 ? '' : 's'}`)
   const hi = traits.filter(t => t.z > 0).slice(0, 3), lo = traits.filter(t => t.z < 0).slice(0, 2)
   return (
     <div className="lab-pop">
@@ -214,7 +244,7 @@ function PlayerPanel({ p, x, centers, label, sol, metrics, pop, onClose, onGroup
       <ul className="divide-y divide-border">{pro.map(r => (
         <li key={r.i} className="py-2 flex justify-between gap-3 text-title"><span className="text-secondary">{metrics[r.i].label}</span><span className="text-right tabular-nums"><b className="text-primary">{note(r)}</b><span className="block text-caption text-muted">{fmt(avg(pop, sol, label, r.i), metrics[r.i])} in {label + 1}, {fmt(avg(pop, sol, next.i, r.i), metrics[r.i])} in {next.i + 1}</span></span></li>))}</ul>
       {con.length > 0 && <p className="pt-2 text-caption text-muted">Pulling the other way: {con.map(r => `${metrics[r.i].label.toLowerCase()} (${note(r)})`).join(', ')}.</p>}
-      <Link to={`/scout-lab/similarity?player=${p.id}`} className={`${buttonQuiet} mt-5`}>Find players like {surname(p.name)}</Link>
+      <div className="mt-5 flex flex-wrap gap-2"><Link to={similarPath(p.id)} className={buttonQuiet}>Find players like {surname(p.name)}</Link><Link to={playerPath(p, p.skey)} className={buttonQuiet}>Profile</Link></div>
     </div>
   )
 }

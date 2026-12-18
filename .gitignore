@@ -58,5 +58,5 @@ playwright-report/
 # Postcard photo downloads (build-time cache only)
 .cache/
 
-# Scout Lab raw source files (downloaded by scripts/scout-lab/fetch.sh; 77 MB)
+# Old Scout Lab raw source files (retired Wyscout pipeline)
 data/scout-lab/raw/

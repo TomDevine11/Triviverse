@@ -82,12 +82,13 @@ export default function Orbit({ subject, results, metrics, dims, selfScore, sele
         const on = p.id === selectedId
         return (
           <div key={p.id} className="lab-glide absolute inset-0 pointer-events-none" style={{ transform: `translate(${pct(p.r * Math.cos(p.a))}, ${pct(p.r * Math.sin(p.a))})` }}>
-            <button type="button" onClick={() => onSelect(p.id)} aria-pressed={on} aria-label={`${p.player.name}, match score ${Math.round(p.score)}. Compare`}
+            <button type="button" onClick={() => onSelect(p.id)} aria-pressed={on} aria-label={`${p.player.name}${p.player.season ? `, ${p.player.season}` : ''}, match score ${Math.round(p.score)}. Compare`}
               className={`group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto w-16 flex flex-col items-center rounded-lg ${FOCUS}`}>
               <span className={`grid place-items-center w-9 h-9 sm:w-11 sm:h-11 rounded-full border-[3px] bg-primary transition-colors duration-fast ${on ? 'border-warn' : 'border-inert group-hover:border-brand-bright'}`}>
                 <Crest name={p.player.crest} size={30} />
               </span>
               <span className={`mt-0.5 rounded px-1 bg-board/80 text-[0.65rem] sm:text-[0.7rem] leading-tight font-semibold whitespace-nowrap ${on ? 'text-warn' : 'text-secondary group-hover:text-primary'}`}>{surname(p.player.name)}</span>
+              {p.player.season && <span className="rounded px-1 bg-board/80 text-[0.6rem] sm:text-[0.65rem] leading-tight text-muted tabular-nums whitespace-nowrap">{p.player.season.slice(2)} {p.player.league}</span>}
             </button>
           </div>
         )

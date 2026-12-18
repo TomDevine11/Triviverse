@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Rebuilds every Scout Lab dataset from the raw source: npm run build:scout-lab
+# Rebuilds every Scout Lab file in src/scoutlab/data from the local TheStatsAPI archive:
+#   npm run build:scout-lab            (SCOUTLAB_DB overrides the archive path)
+# The archive is a private SQLite file that is never committed; only derived, per-player
+# summaries are published (see docs/scout-lab.md for the licence position).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 VENV="${SCOUTLAB_VENV:-$HOME/.cache/scoutlab-venv}"
 [ -x "$VENV/bin/python" ] || { python3 -m venv "$VENV" && "$VENV/bin/pip" install -q -r scripts/scout-lab/requirements.txt; }
-bash scripts/scout-lab/fetch.sh
-"$VENV/bin/python" -W ignore -m pytest -q scripts/scout-lab
-"$VENV/bin/python" -W ignore scripts/scout-lab/build_dataset.py
-"$VENV/bin/python" -W ignore scripts/scout-lab/build_models.py
+"$VENV/bin/python" -W ignore scripts/scout-lab/build_lab.py "$@"
 npx vitest run test/scoutlab.test.js
