@@ -15,7 +15,7 @@ export default function Radar({ axes, a, b, names }) {
   const h = hover == null ? null : axes[hover]
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Radar of percentiles for ${names[0]} and ${names[1]}. Every value is in the table below.`} onPointerLeave={() => setHover(null)}>
+      <svg data-chart viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Radar of percentiles for ${names[0]} and ${names[1]}. Every value is in the table below.`} onPointerLeave={() => setHover(null)}>
         {[25, 50, 75, 100].map(p => <circle key={p} cx={CX} cy={CY} r={(p / 100) * R} fill="none" strokeWidth="1" className={p === 50 ? 'stroke-inert' : 'stroke-border'} />)}
         {axes.map((x, i) => { const [ex, ey] = at(i, R); return <line key={x.key} x1={CX} y1={CY} x2={ex} y2={ey} strokeWidth="1" className={hover === i ? 'stroke-muted' : 'stroke-border'} /> })}
         <polygon points={poly(tb)} fill={MATCH} fillOpacity="0.16" stroke={MATCH} strokeWidth="2" strokeLinejoin="round" />

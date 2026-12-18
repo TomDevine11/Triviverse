@@ -36,7 +36,7 @@ export default function PlayerMap({ players, xy, labels, centers, groups, focusG
   return (
     <div className="relative">
       {axes && <p className="text-caption text-muted text-center">↑ {axes.y[1]}</p>}
-      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className={`w-full touch-pan-y ${compact ? '' : 'cursor-pointer'}`} role="img"
+      <svg data-chart ref={svg} viewBox={`0 0 ${W} ${H}`} className={`w-full touch-pan-y ${compact ? '' : 'cursor-pointer'}`} role="img"
         aria-label={`Map of ${players.length} players in ${centers.length} groups. Use the group list or the search to reach any player without the map.`}
         onPointerMove={compact ? undefined : e => { setHover(nearest(e)); setSvgH(svg.current.clientHeight) }} onPointerLeave={() => setHover(null)}
         onClick={compact ? undefined : e => { const i = nearest(e); if (i != null) onSelect(players[i].id) }}>

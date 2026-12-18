@@ -32,7 +32,7 @@ export default function CareerChart({ points, unit, zero, selected, onSelect, fo
   const h = hover ?? selected // highlighted point; the tooltip itself only on hover or focus
   return (
     <div ref={box} className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block w-full h-auto" role="img" aria-label={points.map(p => `${p.label}: ${p.value == null ? 'not measured' : format(p.value)}`).join('; ')}>
+      <svg data-chart viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block w-full h-auto" role="img" aria-label={points.map(p => `${p.label}: ${p.value == null ? 'not measured' : format(p.value)}`).join('; ')}>
         {ticks.map(t => <g key={t}>
           <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className={t === zero ? 'stroke-inert' : 'stroke-border'} strokeWidth="1" strokeDasharray={t === zero ? '4 4' : undefined} />
           <text x={L - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-[12px] tabular-nums">{format(t)}</text>
