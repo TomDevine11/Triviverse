@@ -7,7 +7,7 @@ import { buttonQuiet } from './kit'
 import { LabChrome } from './ui'
 import Home from './views/Home'
 import Player from './views/Player'
-import Similarity from './views/Similarity'
+import Similarity, { SimilarFor } from './views/Similarity'
 import Archetypes from './views/Archetypes'
 import Explore from './views/Explore'
 import Teams from './views/Teams'
@@ -40,6 +40,11 @@ export default function ScoutLabApp() {
 
   useEffect(() => {
     const r = labRoute(pathname.replace(/\/$/, ''))
+    // A prerendered page (player, similar, team) arrives with its own title, description,
+    // share image and structured data: keep them on first load rather than replacing them
+    // with the generic route's. In-app navigation replaces them as usual.
+    const baked = document.querySelector('head link[rel="canonical"][data-seo]')?.getAttribute('href')
+    if (baked === absolute(pathname.replace(/\/$/, '')) && document.querySelector('head script[type="application/ld+json"][data-seo]')) return
     document.title = r.title
     document.documentElement.lang = 'en'
     document.querySelectorAll('head [data-seo]').forEach(el => el.remove())
@@ -65,6 +70,7 @@ export default function ScoutLabApp() {
             <Route index element={wait(home && <Home home={home} index={index} />, home)} />
             <Route path="players/:id" element={wait(<Player index={index} />)} />
             <Route path="similar" element={wait(<Similarity data={index} />)} />
+            <Route path="similar/:slug" element={wait(<SimilarFor data={index} />)} />
             <Route path="types" element={wait(<Archetypes data={index} />)} />
             <Route path="explore" element={wait(<Explore data={index} />)} />
             <Route path="teams" element={<Teams />} />
