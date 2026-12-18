@@ -6,6 +6,7 @@ import { INTENT_BY_KEY, execute, interpret } from './intents'
 import { applyControl, browserContext, history, loadCatalog, overridesFrom } from './runtime'
 import Report from './Report'
 import { SUGGESTIONS, askPath } from './suggestions'
+import { track } from '../../utils/analytics'
 
 // /scout-lab/ask: type a football question, get an analytical report built from the data.
 // The pipeline is deterministic and runs in the browser: parse → plan → analysis → report.
@@ -45,12 +46,13 @@ export default function Ask() {
         const cat = await loadCatalog()
         const prev = after ? interpret(after, cat) : null
         const it = interpret(q, cat, prev?.plan ?? null)
-        if (it.unanswerable) return live && setResult({ key, it, unanswerable: it.unanswerable })
+        if (it.unanswerable) { track('scoutlab_ask', { intent: 'unanswerable' }); return live && setResult({ key, it, unanswerable: it.unanswerable }) }
         let params = it.plan.params
         for (const [k, v] of overridesFrom(sp)) params = applyControl(params, k, v)
         const out = await execute({ ...it.plan, params }, browserContext)
         if (!live) return
         if (out.report) history.push(q)
+        track('scoutlab_ask', { intent: out.report ? it.plan.intent : 'no_data' })
         setResult({ key, it: { ...it, plan: { ...it.plan, params } }, ...out })
       } catch (e) {
         if (live) setResult({ key, error: String(e?.message || e) })

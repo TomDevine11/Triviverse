@@ -14,6 +14,7 @@ import { MAX_DURATION, MIN_DURATION, moveScene, removeScene, restoreScene, scene
 import { drawFrame, drawSafeGuides, drawStill } from './render'
 import { ACCEPT, audioPlan, canSpeak, decodeAudioFile, playPlan, speak, stopSpeaking } from './audio'
 import { canExportVideo, download, renderVideo, sceneImage, slidesZip, slug } from './exporter'
+import { track } from '../../utils/analytics'
 
 // /scout-lab/studio: turn a Scout Lab finding into a video or a carousel.
 // Context arrives in the address (a plan of ids, or a question); the Ask engine runs the
@@ -131,6 +132,7 @@ function Editor({ draftKey, generated, initial, restored, from }) {
   const [guides, setGuides] = useState(false)
   const f = formatOf(sb.format)
   useEffect(() => { writeDraft(draftKey, sb) }, [draftKey, sb])
+  useEffect(() => { track('studio_open', { template: initial.template, intent: initial.intent }) }, [initial.template, initial.intent])
 
   const tl = useMemo(() => timeline(sb), [sb])
   const plan = useMemo(() => (sb.narration ? audioPlan(tl, audio) : []), [sb.narration, tl, audio])
@@ -463,7 +465,7 @@ function ExportPanel({ sb, f, audio }) {
   const tl = timeline(sb)
   const run = async (what, fn) => {
     setBusy(what); setProgress(0); setMsg(null)
-    try { await fn() ; setMsg({ ok: true, text: what === 'video' ? 'MP4 saved.' : 'Saved.' }) }
+    try { await fn(); track('studio_export', { format: f.key, kind: what === 'video' ? 'mp4' : what === 'zip' ? 'zip' : 'png', template: sb.template }); setMsg({ ok: true, text: what === 'video' ? 'MP4 saved.' : 'Saved.' }) }
     catch (e) { setMsg({ ok: false, text: e?.name === 'AbortError' ? 'Export cancelled.' : e?.message || 'The export failed.' }) }
     finally { setBusy(null); abort.current = null }
   }

@@ -13,6 +13,7 @@ import Scatter from '../charts/Scatter'
 import PlayerMap from '../charts/PlayerMap'
 import { AskBox } from '../ask/Ask'
 import { askPath } from '../ask/suggestions'
+import Recent from '../Recent'
 
 const HERO_ORDER = ['Lamine Yamal', 'Erling Haaland', 'Florian Wirtz', 'Bruno Fernandes', 'Rodri', 'Alexander Isak', 'Kevin De Bruyne', 'Mohamed Salah', 'Jamal Musiala', 'Virgil van Dijk']
 const SHOWCASE = 'Bukayo Saka'
@@ -27,6 +28,7 @@ export default function Home({ home, index }) {
     .map(h => ({ subject: decode(h.subject, meta.qz), matches: h.matches.map(m => ({ player: decode(m, meta.qz), score: m.score })) })), [home, meta.qz])
   return (
     <>
+      <Recent />
       <AskBand />
       <Hero hero={hero} dims={dims} metrics={metrics} index={index} twin={meta.twin} cov={home.coverage} />
       <Proof cov={home.coverage} />
@@ -253,7 +255,7 @@ const Who = ({ p, c }) => (
 function RecordCard({ r }) {
   const p = { ...r, crest: r.club.split(' / ').at(-1) }
   return (
-    <Link to={playerPath({ pid: r.id.split(':')[0] }, r.id.split(':')[1])} className={`group flex flex-col rounded-2xl border border-border bg-surface/60 p-4 hover:border-brand-bright/60 hover:bg-surface transition-colors duration-fast ${FOCUS}`}>
+    <Link to={playerPath({ pid: r.id.split(':')[0], name: r.name }, r.id.split(':')[1])} className={`group flex flex-col rounded-2xl border border-border bg-surface/60 p-4 hover:border-brand-bright/60 hover:bg-surface transition-colors duration-fast ${FOCUS}`}>
       <div className="text-display-md font-display text-primary tabular-nums">{r.key === 'beat_xg' ? `+${r.value}` : r.value.toFixed(2)}</div>
       <div className="text-caption text-muted">{RECORD[r.key][0]}{r.key === 'beat_xg' && ` (${r.goals} from ${r.xg} xG)`}</div>
       <div className="mt-4"><Who p={p} c={LEAGUE_COLOR[r.league]} /></div>

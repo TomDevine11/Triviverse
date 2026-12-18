@@ -12,6 +12,7 @@ import Scatter from '../charts/Scatter'
 import StyleMap from '../charts/StyleMap'
 import ShotMap from '../charts/ShotMap'
 import CreateContent from '../studio/CreateContent'
+import Share from '../Share'
 
 // Renders a report (see intents.js) as an editorial page: question, headline and standfirst,
 // how the question was read, the numbers that matter, findings, then the evidence, each
@@ -31,7 +32,7 @@ export default function Report({ report, plan = null, question, onAsk, onControl
         <div className="flex flex-wrap items-center gap-2 pb-4">
           <span className="text-[0.7rem] font-black tracking-[0.14em] uppercase text-brand-bright">{r.eyebrow || r.intentLabel}</span>
           {r.confidence && <span className={`inline-flex items-center h-6 px-2 rounded-md border text-caption font-semibold ${CONF[r.confidence.level][1]}`} title={r.confidence.text}>{CONF[r.confidence.level][0]}</span>}
-          {(plan || question) && <CreateContent size="sm" plan={plan} q={question} className="ml-auto" />}
+          <span className="ml-auto flex flex-wrap gap-2"><Share size="sm" title={r.headline} type="report" />{(plan || question) && <CreateContent size="sm" plan={plan} q={question} />}</span>
         </div>
         {question && <p className="text-body text-muted pb-2">You asked: <q className="text-secondary">{question}</q></p>}
         <h1 id="report-title" className="font-display text-[clamp(2.1rem,6vw,3.6rem)] leading-[0.98] tracking-[0.02em] text-primary text-balance max-w-[30ch]">{r.headline}</h1>
