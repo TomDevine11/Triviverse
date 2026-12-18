@@ -4,6 +4,7 @@ import { dimScores, loadArch, loadPlayer, num, playerPath, similarPath, surname 
 import { FOCUS, buttonPrimary, buttonQuiet } from '../kit'
 import { LEAGUE_COLOR, MATCH, SUBJECT } from '../palette'
 import { Crest, Eyebrow, Explain, Fold, PlayerSearch } from '../ui'
+import { loadTeamDemo, teamComparePath } from '../teams'
 import Orbit from '../charts/Orbit'
 import Fingerprint from '../charts/Fingerprint'
 import ShotMap from '../charts/ShotMap'
@@ -27,6 +28,7 @@ export default function Home({ home, index }) {
       <Hero hero={hero} dims={dims} metrics={metrics} index={index} twin={meta.twin} cov={home.coverage} />
       <Proof cov={home.coverage} />
       <Discoveries home={home} dims={dims} metrics={metrics} />
+      <TeamDemo />
       <Windows index={index} />
       <Trust twin={meta.twin} cov={home.coverage} />
     </>
@@ -48,7 +50,7 @@ function Hero({ hero, dims, metrics, index, twin, cov }) {
         <Eyebrow>Football analytics you can play with</Eyebrow>
         <h1 id="hero-title" className="mt-3 text-display-lg font-display text-primary text-balance">Every player leaves a fingerprint</h1>
         <p className="mt-4 text-body-lg text-secondary max-w-[46ch]">
-          We turned {num(cov.matches)} matches from Europe’s top five leagues into a style profile for every player, season by season since 2014.
+          We turned {num(cov.matches)} matches from Europe’s top five leagues into a style profile for every player, season by season since 2015.
           Pick a star and see who has played the same way, in any league, in any year.
         </p>
         <div className="mt-6">
@@ -109,7 +111,7 @@ function pairLine(dims, a, b) {
 // ── 2. Scale, and exactly where the data reaches ─────────────────────────────
 
 function Proof({ cov }) {
-  const stats = [[cov.matches, 'matches'], [cov.performances, 'player performances'], [cov.shots, 'shots mapped'], [cov.players, 'players'], [cov.heatmaps, 'season heatmaps']]
+  const stats = [[cov.matches, 'matches with player stats'], [cov.performances, 'player appearances'], [cov.shots, 'shots mapped'], [cov.players, 'players'], [cov.heatmaps, 'season heatmaps']]
   const years = Array.from({ length: 13 }, (_, i) => 2014 + i)
   return (
     <section aria-labelledby="proof" className="border-y border-border py-10">
@@ -125,7 +127,8 @@ function Proof({ cov }) {
             <tr key={l.short}>
               <th scope="row" className="text-left font-semibold text-secondary whitespace-nowrap pr-1 sm:pr-2"><span className="sm:hidden" aria-hidden="true">{l.short}</span><span className="max-sm:sr-only">{l.name}</span></th>
               {years.map(y => {
-                const s = `${y}/${String(y + 1).slice(2)}`, have = s >= l.first, xg = l.xg && s >= l.xg, heat = l.heat.includes(s)
+                const s = `${y}/${String(y + 1).slice(2)}`, have = s >= l.first, xg = l.xg && s >= l.xg, heat = l.heat.includes(s), part = l.partial?.includes(s)
+                if (part) return <td key={y} title={`${l.name} ${s}: team data only (player stats for too few matches)`} className="h-7 rounded-md lab-partial border border-border"><span className="sr-only">team data only</span></td>
                 return <td key={y} title={have ? `${l.name} ${s}: player stats and shots${xg ? ', xG' : ''}${heat ? ', heatmaps' : ''}` : `${l.name} ${s}: not covered`}
                   className={`h-7 rounded-md text-center align-middle ${have ? 'bg-brand-tint' : 'bg-board border border-border'}`}>
                   {have && <span className="inline-flex flex-col sm:flex-row gap-0.5 items-center">{xg && <i className="w-1.5 h-1.5 rounded-full bg-success-bright" />}{heat && <i className="w-1.5 h-1.5 rounded-sm bg-brand-bright" />}</span>}
@@ -139,6 +142,7 @@ function Proof({ cov }) {
           <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded bg-brand-tint" />Player stats and shot locations</span>
           <span className="flex items-center gap-1.5"><i className="w-1.5 h-1.5 rounded-full bg-success-bright" />Expected goals (xG)</span>
           <span className="flex items-center gap-1.5"><i className="w-1.5 h-1.5 rounded-sm bg-brand-bright" />Season heatmaps</span>
+          {cov.partial?.length > 0 && <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded lab-partial border border-border" />Team data only: {cov.partial.map(p => `${p.comp} ${p.season} has player stats for ${p.usable} of ${p.fixtures} matches`).join('; ')}</span>}
         </p>
       </div>
     </section>
@@ -231,6 +235,52 @@ function RecordCard({ r }) {
 }
 
 // ── 4. Three more windows into the same data, each a live sample ─────────────────
+
+// ── Teams: the same idea for clubs ───────────────────────────────────────────
+
+function TeamDemo() {
+  const [demo, setDemo] = useState(null), [k, setK] = useState(0)
+  useEffect(() => { loadTeamDemo().then(setDemo).catch(() => {}) }, [])
+  if (!demo?.pairs.length) return null
+  const p = demo.pairs[k]
+  return (
+    <section aria-labelledby="teams-demo" className="py-12 border-t border-border">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center">
+        <div className="min-w-0">
+          <Eyebrow>Team Lab</Eyebrow>
+          <h2 id="teams-demo" className="mt-2 text-display-md font-display text-primary text-balance">Teams leave fingerprints too</h2>
+          <p className="mt-3 text-body-lg text-secondary max-w-[46ch]">Every top-five team-season, scored on how it played rather than how well. Pick a club and see its closest team-season ever, from any league.</p>
+          <div role="group" aria-label="Example teams" className="mt-5 flex flex-wrap gap-1.5">
+            {demo.pairs.map((x, i) => <button key={x.a.id} type="button" aria-pressed={i === k} onClick={() => setK(i)}
+              className={`inline-flex items-center gap-2 h-btn-sm pl-1 pr-2.5 rounded-full border text-caption font-semibold transition-colors duration-fast ${i === k ? 'border-brand-bright bg-brand-tint text-primary' : 'border-border text-secondary hover:text-primary hover:border-border-strong'} ${FOCUS}`}>
+              <Crest name={x.a.crest} size={20} />{x.a.name} {x.a.season.slice(2)}</button>)}
+          </div>
+          <Link to="/scout-lab/teams" className={`${buttonPrimary} mt-6`}>Open the team style map</Link>
+        </div>
+        <Link to={teamComparePath(p.a.id, p.b.id)} className={`tv-board block rounded-2xl border border-border-strong p-4 sm:p-6 hover:border-brand-bright transition-colors duration-fast ${FOCUS}`}>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <TeamSide t={p.a} color={SUBJECT} right />
+            <div className="text-center"><div className="text-display-md font-display text-primary tabular-nums">{p.score}</div><div className="text-caption text-muted">style match</div></div>
+            <TeamSide t={p.b} color={MATCH} />
+          </div>
+          <Fingerprint dims={demo.dims} a={p.a.dims} b={p.b.dims} size={320} names={[`${p.a.name} ${p.a.season}`, `${p.b.name} ${p.b.season}`]} className="max-w-[19rem] mx-auto mt-2" />
+          <p className="text-center text-caption text-muted">{p.a.ppm.toFixed(2)} v {p.b.ppm.toFixed(2)} points a game · compare them in full →</p>
+        </Link>
+      </div>
+    </section>
+  )
+}
+
+function TeamSide({ t, color, right }) {
+  return (
+    <div className={`min-w-0 flex flex-col gap-1.5 ${right ? 'items-end text-right' : 'items-start'}`}>
+      <Crest name={t.crest} size={36} />
+      <b className="text-title font-bold text-primary text-balance leading-tight">{t.name}</b>
+      <span className="h-1 w-8 rounded-full" style={{ background: color }} />
+      <span className="text-caption text-muted">{t.season} · {['', '1st', '2nd', '3rd'][t.pos] ?? `${t.pos}th`}</span>
+    </div>
+  )
+}
 
 function Windows({ index }) {
   const [saka, setSaka] = useState(null), [arch, setArch] = useState(null)

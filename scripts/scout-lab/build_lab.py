@@ -46,6 +46,22 @@ def label(year):  # '14/15' -> '2014/15'
     return f"20{year[:2]}/{year[3:]}"
 
 
+# A usable appearance: the player was on the pitch and the provider recorded his match stats.
+# Rows with minutes but no passes or touches are line-up entries without numbers.
+USABLE = "p.minutes_played > 0 and p.passing_total_passes is not null and p.general_touches is not null"
+PARTIAL_SHARE = 0.9  # a league-season whose matches have player stats for fewer than this share of fixtures
+
+
+def season_coverage(db):
+    """Fixtures and matches with usable player stats per league-season, straight from the archive."""
+    ph = ",".join("?" * len(LEAGUES))
+    rows = db.execute(f"""select m.season_id, count(distinct m.id),
+                                 count(distinct case when {USABLE} then m.id end)
+                          from matches m left join player_match p on p.match_id = m.id
+                          where m.competition_id in ({ph}) group by 1""", tuple(LEAGUES)).fetchall()
+    return {sid: dict(fixtures=f, usable=u, partial=u < PARTIAL_SHARE * f) for sid, f, u in rows}
+
+
 def load(db):
     q = lambda s, *a: pd.read_sql_query(s, db, params=a)
     comps = tuple(LEAGUES)
@@ -53,7 +69,7 @@ def load(db):
     seasons = q(f"select season_id, competition_id, year, status, finished from seasons where competition_id in ({ph}) and finished > 0", *comps)
     matches = q(f"select id match_id, season_id, competition_id, utc_date, home_team_id, away_team_id, home_team_name, away_team_name, score_home, score_away from matches where competition_id in ({ph})", *comps)
     pm = q(f"""select p.* from player_match p join matches m on m.id = p.match_id
-               where m.competition_id in ({ph}) and p.minutes_played > 0""", *comps)
+               where m.competition_id in ({ph}) and {USABLE}""", *comps)
     poss = q(f"""select t.match_id, t.overview_ball_possession_all_home h, t.overview_ball_possession_all_away a
                  from team_match t join matches m on m.id = t.match_id where m.competition_id in ({ph})""", *comps)
     shots = q(f"""select s.match_id, s.player_id, s.x, s.y, s.expected_goals xg, s.result, s.is_goal, s.body_part, s.situation,
@@ -375,6 +391,12 @@ def main(only_home=False):
     db = sqlite3.connect(DB)
     seasons, matches, pm, poss, shots, heat, people, squads = load(db)
     clubs = club_names(matches)
+    # Partial league-seasons (Premier League 2014/15: player stats for 80 of 380 matches) would
+    # give every player a fraction of a season and skew the league's averages, so they take no
+    # part in player stats at all. Their team data, which is complete, lives in Team Lab.
+    cov = season_coverage(db)
+    partial = {sid for sid, c in cov.items() if c["partial"]}
+    pm = pm[~pm.match_id.isin(matches[matches.season_id.isin(partial)].match_id)]
     df = keyed(aggregate(seasons, matches, pm, poss, shots, people))
     df = df[df["min"] >= 270].reset_index(drop=True)
     sc = scales(df)
@@ -478,6 +500,13 @@ def main(only_home=False):
     fixtures(df, zv, show, gap)
 
 
+def partial_seasons(db, seasons):
+    cov = season_coverage(db)
+    s = seasons.set_index("season_id")
+    return [dict(comp=LEAGUES[s.competition_id[sid]], season=label(s.year[sid]), fixtures=c["fixtures"], usable=c["usable"])
+            for sid, c in sorted(cov.items()) if c["partial"] and sid in s.index]
+
+
 def spread(items, quota):
     """Best scores first, a fixed number per position, nobody twice. Defenders' seasons are the
     most alike, so without a quota they would fill every slot."""
@@ -567,14 +596,19 @@ def home(df, zv, show, score, meta, db, P):
     # Coverage, for the credibility strip.
     one = lambda sql: db.execute(sql).fetchone()[0]
     big5 = "('" + "','".join(LEAGUES) + "')"
-    cov = dict(matches=one(f"select count(*) from matches where competition_id in {big5}"),
-               performances=one(f"select count(*) from player_match p join matches m on m.id=p.match_id where m.competition_id in {big5} and p.minutes_played>0"),
-               shots=one(f"select count(*) from shots s join matches m on m.id=s.match_id where m.competition_id in {big5}"),
+    # Usable matches and appearances (stats present), not fixtures or squad listings.
+    seasons = pd.read_sql_query(f"select season_id, competition_id, year from seasons where competition_id in {big5}", db)
+    part = partial_seasons(db, seasons)
+    cov = dict(fixtures=one(f"select count(*) from matches where competition_id in {big5}"),
+               matches=one(f"select count(distinct p.match_id) from player_match p join matches m on m.id=p.match_id where m.competition_id in {big5} and {USABLE}"),
+               performances=one(f"select count(*) from player_match p join matches m on m.id=p.match_id where m.competition_id in {big5} and {USABLE}"),
+               shots=one(f"select count(*) from shots s join matches m on m.id=s.match_id where m.competition_id in {big5} and s.situation != 'shootout'"),
                heatmaps=one(f"select count(*) from heatmaps where competition_id in {big5}"),
-               players=int(df.player_id.nunique()), seasons=len(meta["seasons"]), regulars=int(len(reg)),
+               players=int(df.player_id.nunique()), seasons=len(meta["seasons"]), regulars=int(len(reg)), partial=part,
                leagues=[dict(name=v, short=SHORT[v], first=min(s_["season"] for s_ in meta["seasons"] if s_["comp"] == v),
                              xg=min((s_["season"] for s_ in meta["seasons"] if s_["comp"] == v and s_["xg"]), default=None),
-                             heat=sorted(s_["season"] for s_ in meta["seasons"] if s_["comp"] == v and s_["heat"]))
+                             heat=sorted(s_["season"] for s_ in meta["seasons"] if s_["comp"] == v and s_["heat"]),
+                             partial=[p_["season"] for p_ in part if p_["comp"] == v])
                         for v in LEAGUES.values()])
     lite = dict(dimensions=meta["dimensions"], qz=QZ, metrics=[dict(key=x["key"], dim=x["dim"], label=x["label"], invert=x["key"] in meta["invert"]) for x in meta["metrics"]],
                 twin=meta["twin"])

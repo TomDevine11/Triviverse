@@ -8,4 +8,5 @@ cd "$(dirname "$0")/../.."
 VENV="${SCOUTLAB_VENV:-$HOME/.cache/scoutlab-venv}"
 [ -x "$VENV/bin/python" ] || { python3 -m venv "$VENV" && "$VENV/bin/pip" install -q -r scripts/scout-lab/requirements.txt; }
 "$VENV/bin/python" -W ignore scripts/scout-lab/build_lab.py "$@"
-npx vitest run test/scoutlab.test.js
+"$VENV/bin/python" -W ignore scripts/scout-lab/build_teams.py
+npx vitest run test/scoutlab.test.js test/scoutlab-teams.test.js

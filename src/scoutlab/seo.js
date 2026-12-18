@@ -10,8 +10,8 @@ export const LAB_ROUTES = [
     path: '/scout-lab', name: 'Scout Lab',
     title: 'Scout Lab: football player similarity, styles and stats | Triviverse',
     h1: 'Every player leaves a fingerprint',
-    description: 'Find the players who play most alike across the Premier League, La Liga, Serie A, the Bundesliga and Ligue 1 since 2014. Style fingerprints, shot maps, heatmaps and careers.',
-    body: ['Scout Lab turns 13,750 matches from Europe’s top five leagues into a style profile for every outfield player, season by season: the Premier League from 2014/15 and the other four leagues from 2020/21.',
+    description: 'Find the players who play most alike across the Premier League, La Liga, Serie A, the Bundesliga and Ligue 1 since 2015. Style fingerprints, shot maps, heatmaps and careers.',
+    body: ['Scout Lab turns more than 13,000 matches from Europe’s top five leagues into a style profile for every outfield player and every team, season by season: the Premier League from 2015/16 (teams from 2014/15) and the other four leagues from 2020/21.',
       'Find the closest statistical match to any player in any season, see how a career changed, explore shot maps and heatmaps, and let an algorithm sort a league into playing styles.'],
   },
   {
@@ -26,7 +26,7 @@ export const LAB_ROUTES = [
     path: '/scout-lab/types', name: 'Player types',
     title: 'Player types: football styles found by an algorithm | Triviverse Scout Lab',
     h1: 'What kinds of player are there?',
-    description: 'K-Means clustering sorts a league-season’s regulars into playing styles from their numbers alone. Pick any top-five league and season since 2014.',
+    description: 'K-Means clustering sorts a league-season’s regulars into playing styles from their numbers alone. Pick any top-five league and season since 2015.',
     body: ['An algorithm groups players by how they play, without knowing their positions. Choose a league and season, change the number of groups and see why each player landed where they did.'],
   },
   {
@@ -36,10 +36,26 @@ export const LAB_ROUTES = [
     description: 'Scatter any two per-90 player stats for any top-five league season and find the players who break the pattern.',
     body: ['Choose two of 23 statistics, a league and a season, and every regular appears on the chart. See how strongly the stats are linked, who is best at both and who outperforms the trend.'],
   },
+  {
+    path: '/scout-lab/teams', name: 'Team styles',
+    title: 'Team style map: how every top-five club has played | Triviverse Scout Lab',
+    h1: 'Every team-season on one map',
+    description: 'Every Premier League, La Liga, Serie A, Bundesliga and Ligue 1 team-season on one style map. Find the closest historical equivalent of any team, the most unusual sides and the biggest changes.',
+    body: ['Each team-season is scored on control, directness, chance creation, shot quality, defending and duels, against its own league that season, and placed on a map beside the teams that played most like it.',
+      'Ask the map questions: which teams were most direct, which relied on set pieces, which created plenty and scored little, and which relegated sides played like a top-four team.'],
+  },
+  {
+    path: '/scout-lab/teams/compare', name: 'Compare teams',
+    title: 'Compare two teams’ playing styles | Triviverse Scout Lab',
+    h1: 'Two teams, side by side',
+    description: 'Put any two top-five team-seasons side by side: style fingerprints, every stat with its league percentile, and a separate strip for how good each team was.',
+    body: ['Style and level are kept apart, so two teams can play the same way at very different levels.'],
+  },
 ]
 
 export const labRoute = path => LAB_ROUTES.find(r => r.path === path) || (path.startsWith('/scout-lab/players/')
-  ? { ...LAB_ROUTES[0], path, title: 'Player profile | Triviverse Scout Lab', name: 'Player profile' } : LAB_ROUTES[0])
+  ? { ...LAB_ROUTES[0], path, title: 'Player profile | Triviverse Scout Lab', name: 'Player profile' }
+  : path.startsWith('/scout-lab/teams/') ? { ...LAB_ROUTES[0], path, title: 'Team profile | Triviverse Scout Lab', name: 'Team profile' } : LAB_ROUTES[0])
 export const absolute = path => `${SITE_URL}${path}`
 
 export const metaTags = r => [

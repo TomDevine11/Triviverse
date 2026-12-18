@@ -31,11 +31,31 @@ describe('Scout Lab data', () => {
     }
   })
 
-  it('covers the top five leagues honestly: Premier League from 2014/15, the rest from 2020/21', () => {
+  it('covers the top five leagues honestly: Premier League from 2015/16, the rest from 2020/21', () => {
     const first = l => players.filter(p => p.league === l).map(p => p.season).sort()[0]
-    expect(first('PL')).toBe('2014/15')
+    expect(first('PL')).toBe('2015/16')
     for (const l of ['LL', 'SA', 'BL', 'L1']) expect(first(l)).toBe('2020/21')
-    expect(home.coverage.seasons).toBe(41)
+    expect(home.coverage.seasons).toBe(40)
+  })
+
+  // Premier League 2014/15 has player stats for only 80 of its 380 matches: it takes no part in
+  // player stats (normalisation, percentiles, rankings, types), and the coverage grid says so.
+  it('leaves the partial 2014/15 Premier League out of every player calculation', () => {
+    expect(players.some(p => p.skey === '2014-15-PL')).toBe(false)
+    expect(meta.seasons.some(s => s.key === '2014-15-PL')).toBe(false)
+    expect(readdirSync(new URL('../src/scoutlab/data/arch/', import.meta.url)).includes('2014-15-PL.json')).toBe(false)
+    expect(home.coverage.partial).toEqual([{ comp: 'Premier League', season: '2014/15', fixtures: 380, usable: 80 }])
+    expect(home.coverage.leagues.find(l => l.short === 'PL').partial).toEqual(['2014/15'])
+    for (const p of [...home.echoes, ...home.unique, ...home.reinventions].flatMap(e => [e.a, e.b])) expect(p.season).not.toBe('2014/15')
+  })
+
+  // Counted by the pipeline from the archive: matches with player stats and appearances with
+  // stats, not fixtures (13,750) or squad listings.
+  it('counts usable matches and appearances on the homepage, not fixtures', () => {
+    expect(home.coverage.matches).toBe(13445)
+    expect(home.coverage.performances).toBe(404371)
+    expect(home.coverage.fixtures).toBe(13750)
+    expect(home.coverage.matches).toBeLessThan(home.coverage.fixtures)
   })
 
   it('keeps missing values missing, only for rates that need attempts', () => {
@@ -156,7 +176,7 @@ describe('nearest neighbours', () => {
 
 describe('player types', () => {
   const files = readdirSync(new URL('../src/scoutlab/data/arch/', import.meta.url))
-  it('has one model per league-season', () => expect(files).toHaveLength(41))
+  it('has one model per league-season', () => expect(files).toHaveLength(40))
   for (const f of ['2025-26-PL.json', '2024-25-LL.json']) {
     const arch = read(`../src/scoutlab/data/arch/${f}`)
     for (const [key, pop] of Object.entries(arch.populations)) {

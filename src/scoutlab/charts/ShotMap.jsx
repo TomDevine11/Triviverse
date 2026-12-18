@@ -11,14 +11,16 @@ const BODY = { R: 'right foot', L: 'left foot', H: 'header', O: 'other' }
 const SITU = { A: 'from a pass', O: 'open play', F: 'counter-attack', C: 'corner', K: 'free kick', S: 'set piece', T: 'throw-in', P: 'penalty' }
 const FILTERS = [['all', 'All'], ['foot', 'Feet'], ['H', 'Headers'], ['open', 'Open play'], ['set', 'Set pieces']]
 
-export default function ShotMap({ shots, name, compact = false }) {
+// `dense` (a team's season, several hundred shots) shrinks the markers so they don't bury each other.
+export default function ShotMap({ shots, name, compact = false, dense = false }) {
   const [filter, setFilter] = useState('all'), [hover, setHover] = useState(null)
   const list = useMemo(() => shots.filter(([, , , , body, sit]) => filter === 'all' || (filter === 'foot' ? body === 'R' || body === 'L' : filter === 'H' ? body === 'H'
     : filter === 'open' ? 'AOF'.includes(sit) : 'CKSTP'.includes(sit))), [shots, filter])
   const hasXg = shots.some(s => s[2] != null)
   const goals = list.filter(s => s[3] === 'g').length
   const xg = hasXg ? list.reduce((t, s) => t + (s[2] ?? 0), 0) : null
-  const r = s => hasXg ? 0.55 + Math.sqrt(s[2] ?? 0.03) * 3.2 : 1
+  const k = dense ? 0.5 : 1
+  const r = s => hasXg ? (0.55 + Math.sqrt(s[2] ?? 0.03) * 3.2) * k : dense ? 0.7 : 1
   const sorted = [...list].sort((a, b) => (a[3] === 'g') - (b[3] === 'g') || (b[2] ?? 0) - (a[2] ?? 0))
   const h = hover != null ? list[hover] : null
   return (
@@ -31,7 +33,7 @@ export default function ShotMap({ shots, name, compact = false }) {
         <HalfPitch label={`${list.length} shots by ${name}, ${goals} goals${xg != null ? `, ${xg.toFixed(1)} expected goals` : ''}`}>
           {sorted.map(s => {
             const i = list.indexOf(s), goal = s[3] === 'g'
-            return <circle key={i} cx={s[1] * 0.68} cy={s[0] * 1.05} r={r(s)} fill={goal ? GOAL : SHOT} fillOpacity={goal ? 0.9 : 0.28}
+            return <circle key={i} cx={s[1] * 0.68} cy={s[0] * 1.05} r={r(s)} fill={goal ? GOAL : SHOT} fillOpacity={goal ? (dense ? 0.7 : 0.9) : dense ? 0.22 : 0.28}
               stroke={goal ? GOAL : SHOT} strokeOpacity={goal ? 1 : 0.7} strokeWidth="0.25" className="lab-mark"
               onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} />
           })}
