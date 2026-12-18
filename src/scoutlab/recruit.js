@@ -4,7 +4,7 @@
 // Missing stays missing: a component with no data drops out of the weighted average and is
 // reported as missing, never scored as zero.
 
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { baseline, cityBlock } from './engine'
 import { LEAGUES, crc32, loadIndex } from './lab'
 import { loadTeams } from './teams'
@@ -269,3 +269,17 @@ export const shortlist = {
 }
 const EMPTY = []
 export const useShortlist = () => useSyncExternalStore(shortlist.subscribe, shortlist.get, () => EMPTY)
+
+/** Recruitment data (and Team Lab's, which context scores need), loaded once. */
+export function useRecruitData() {
+  const [state, setState] = useState({ data: null, teams: null, error: false })
+  useEffect(() => {
+    let live = true
+    Promise.all([loadRecruit(), loadTeams()]).then(([data, teams]) => live && setState({ data, teams, error: false }))
+      .catch(() => live && setState(s => ({ ...s, error: true })))
+    return () => { live = false }
+  }, [])
+  return state
+}
+
+export const idConfText = c => ({ h: 'Transfermarkt identity: high confidence', m: 'Transfermarkt identity: probable', a: 'Transfermarkt identity: ambiguous, not linked', u: 'No Transfermarkt match' })[c] || ''
