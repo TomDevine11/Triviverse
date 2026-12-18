@@ -447,6 +447,16 @@ export default function Hub() {
             </ul>
           </nav>
 
+          {/* Scout Lab: the analytics side of Triviverse (an ad-free section, so a full page load). */}
+          <a href="/scout-lab" className="group mb-8 flex items-center gap-4 rounded-xl border border-border-strong bg-surface px-4 py-3.5 hover:border-brand-bright transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-bright no-underline">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.7rem] font-black tracking-[0.14em] uppercase text-brand-bright">New · Scout Lab</span>
+              <span className="block text-primary font-semibold">Football analytics: player stats, styles and who plays like whom</span>
+              <span className="block text-muted text-sm">Percentiles and similar players for 3,800+ players across Europe’s top five leagues.</span>
+            </span>
+            <span aria-hidden="true" className="text-brand-bright text-xl group-hover:translate-x-0.5 transition-transform">→</span>
+          </a>
+
           {home.sections?.map((s, i) => (
             <div key={i} className="mb-8">
               <h2 className="text-primary font-semibold text-lg mb-3">{s.h2}</h2>

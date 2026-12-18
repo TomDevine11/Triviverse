@@ -23,6 +23,7 @@ import {
   metaTagsFor, jsonLdFor, indexableRoutes, alternatesFor, LOCALES,
 } from '../src/seo/seoConfig.js'
 import { llmsTxt, llmsFullTxt } from './seo/llms.mjs'
+import { robotsTxt } from '../src/seo/crawlers.js'
 import { strings } from '../src/i18n/strings.js'
 
 import { STATIC_PROSE, STATIC_CSS } from './lib/static-prose.mjs'
@@ -152,7 +153,7 @@ function fillStaticCounts() {
 // site, and a crawler reading the prerendered HTML must see them too, so they go in
 // here as well as in the React <SiteFooter>.
 const SITE_LINKS = '<nav style="margin-top:2rem;font-size:.85rem">'
-  + ['/articles,Articles', '/about,About', '/contact,Contact', '/privacy,Privacy', '/terms,Terms']
+  + ['/articles,Articles', '/scout-lab,Scout Lab', '/about,About', '/contact,Contact', '/privacy,Privacy', '/terms,Terms']
       .map((pair) => { const [href, label] = pair.split(','); return `<a href="${href}" style="color:#8c89a3;margin:0 .6rem">${label}</a>` })
       .join('')
   + '</nav>'
@@ -213,8 +214,7 @@ function writeSitemap() {
 }
 
 function writeRobots() {
-  writeFileSync(path.join(DIST, 'robots.txt'),
-    `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`)
+  writeFileSync(path.join(DIST, 'robots.txt'), robotsTxt(SITE_URL))
   console.error('  ✓ robots.txt')
 }
 
