@@ -186,7 +186,7 @@ export default function Similarity({ data, initial = null }) {
         </section>
       </div>
 
-      {results.length > 20 && <NeighbourMap subject={exp.subject} results={results} w={w} onSelect={id => compare(id)} />}
+      {results.length > 20 && <NeighbourMap subject={exp.subject} results={results} w={w} metrics={metrics} onSelect={id => compare(id)} />}
 
       <div ref={detail} className="scroll-mt-4 pt-10">
         {chosen && <Compare data={data} a={exp.subject} b={chosen.player} score={chosen.score} distance={chosen.distance} w={w} method={exp.method} onSwap={() => pickSubject(chosen.player)} />}
@@ -219,9 +219,10 @@ export default function Similarity({ data, initial = null }) {
 
 // The whole comparison pool on one flat map: where the closest matches sit among everyone else.
 // Capped at the 1,200 nearest so the map stays quick on phones.
-function NeighbourMap({ subject, results, w, onSelect }) {
+function NeighbourMap({ subject, results, w, metrics, onSelect }) {
   const population = useMemo(() => [subject, ...results.slice(0, 1200).map(r => r.player)].map(popEntry), [subject, results])
-  const near = useMemo(() => results.slice(0, 16).map(r => ({ id: r.player.id, score: r.score })), [results])
+  // The whole ranking, not just the drawn matches: the tooltip gives every dot its true rank.
+  const near = useMemo(() => results.slice(0, 1200).map(r => ({ id: r.player.id, score: r.score })), [results])
   return (
     <section className="pt-10">
       <Figure eyebrow="Similarity map" title={`${surname(subject.name)} among everyone compared`}
@@ -229,10 +230,10 @@ function NeighbourMap({ subject, results, w, onSelect }) {
         explain={{
           measure: 'Each dot is a player-season, placed by the two strongest directions of variation in its standard scores, weighted by your emphasis.',
           population: 'The player-seasons that pass your filters, up to the 1,200 closest.',
-          reading: 'Closer usually means more similar, but the ranking is calculated from every stat. The note under the map says how many of the true ten nearest are also nearest on the map.',
+          reading: 'Closer usually means more similar, but the ranking is calculated from every stat. A grey dot beside the reference only looks close: hover it to see its true rank and the stats that keep it out of the matches.',
           limits: 'Flattening many stats into two bends some distances. It is not a map of the pitch, and the axes have no fixed football meaning.',
         }} source="Scout Lab · TheStatsAPI data">
-        <EmbeddingMap population={population} weights={w} refId={subject.id} neighbours={near} onSelect={p => p.id !== subject.id && onSelect(p.id)} />
+        <EmbeddingMap population={population} weights={w} refId={subject.id} neighbours={near} metrics={metrics} onSelect={p => p.id !== subject.id && onSelect(p.id)} />
       </Figure>
     </section>
   )

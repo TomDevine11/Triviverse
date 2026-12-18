@@ -13,13 +13,16 @@ import { useEntered, useReducedMotion, useWidth } from './hooks'
 // matches are amber, numbered by their true rank, and joined to the reference.
 //
 // The ranking comes from the full set of stats. Squeezing them onto a flat page bends some
-// distances, so the map reports how many of the true ten nearest are also nearest on the
-// map: a measure of how far to trust what the eye sees.
+// distances, so a grey dot can sit right beside the reference and still be a poor match: it
+// differs on stats the two axes cannot show. The map says so in words under the chart, and
+// hovering any dot gives its true rank and, when it only looks close, the stats that keep it
+// out of the matches. `neighbours` may be the whole ranked list (id, score); the first 16 are
+// drawn as matches, the rest only feed the tooltip.
 
 const POP = '#8c89a3'
 const MAX_K = 16
 
-export default function EmbeddingMap({ population, weights, refId, neighbours = [], onSelect, label, height, showSearch = true }) {
+export default function EmbeddingMap({ population, weights, refId, neighbours = [], metrics, onSelect, label, height, showSearch = true }) {
   const [box, W] = useWidth(720)
   const H = height ?? Math.round(Math.min(560, Math.max(340, W * 0.64)))
   const pad = 28
@@ -34,6 +37,8 @@ export default function EmbeddingMap({ population, weights, refId, neighbours = 
   const refIndex = idx.get(refId) ?? -1
   const ranked = useMemo(() => neighbours.slice(0, MAX_K).map((n, r) => ({ ...n, i: idx.get(n.id), rank: r + 1 })).filter(n => n.i != null), [neighbours, idx])
   const nbIndex = useMemo(() => new Map(ranked.map(n => [n.i, n])), [ranked])
+  // Every dot's true place in the ranking, for the tooltip.
+  const trueRank = useMemo(() => new Map(neighbours.map((n, r) => [idx.get(n.id), { rank: r + 1, score: n.score }]).filter(([i]) => i != null)), [neighbours, idx])
 
   const base = useMemo(() => {
     if (!emb) return null
@@ -79,6 +84,16 @@ export default function EmbeddingMap({ population, weights, refId, neighbours = 
   const rp = refIndex >= 0 ? pts[refIndex] : null
   const zoomed = view.k > 1.01
   const n = population.length
+  // "Looks close": nearer the reference on the map than the furthest of the eight drawn matches.
+  const flat = i => rp ? Math.hypot(P[i][0] - P[refIndex][0], P[i][1] - P[refIndex][1]) : Infinity
+  const ring = ranked.length ? Math.max(...ranked.slice(0, 8).map(r => flat(r.i))) : 0
+  const hidden = i => {
+    if (!metrics || refIndex < 0) return []
+    const a = population[refIndex].z, b = population[i].z
+    return metrics.map((m, k) => ({ m, cost: a[k] == null || b[k] == null ? 0 : (weights?.[k] ?? 1) * Math.abs(a[k] - b[k]) }))
+      .filter(x => x.cost > 0).sort((x, y) => y.cost - x.cost).slice(0, 3).map(x => x.m.label.toLowerCase())
+  }
+  const refName = refIndex >= 0 ? (population[refIndex].short || population[refIndex].name) : ''
 
   return (
     <div ref={box} className="relative select-none">
@@ -155,12 +170,22 @@ export default function EmbeddingMap({ population, weights, refId, neighbours = 
           <span className="block text-muted pb-1">{population[tip.i].sub}</span>
           {tip.i === refIndex ? <span className="text-brand-bright font-semibold">Reference player</span>
             : nbIndex.has(tip.i) ? <TipRow label={`Match #${nbIndex.get(tip.i).rank}`} value={`${Math.round(nbIndex.get(tip.i).score)} / 100`} strong />
-              : <span className="text-muted">Comparison population</span>}
+              : <MissTip t={trueRank.get(tip.i)} of={n - 1} looksClose={flat(tip.i) <= ring} diffs={hidden(tip.i)} refName={refName} stats={metrics?.length} />}
         </Tooltip>
       )}
-      <MapKey agreement={agreement} variance={emb.variance} />
+      <MapKey agreement={agreement} variance={emb.variance} stats={metrics?.length ?? population[0]?.z?.length} />
     </div>
   )
+}
+
+// A grey dot: where it really ranks, and (if it sits among the matches on the map) why it is not one.
+function MissTip({ t, of, looksClose, diffs, refName, stats }) {
+  return <>
+    {t && <TipRow label={`Ranked #${t.rank.toLocaleString('en-GB')} of ${of.toLocaleString('en-GB')}`} value={`${Math.round(t.score)} / 100`} />}
+    {looksClose
+      ? <span className="block pt-1 text-secondary max-w-[15rem]">Close on the map, but the ranking uses all {stats || 'the'} stats.{diffs.length ? <> Biggest differences from {refName}: <b className="text-primary font-semibold">{diffs.join(', ')}</b>.</> : ''}</span>
+      : !t && <span className="text-muted">Comparison population</span>}
+  </>
 }
 
 function MapBtn({ children, label, onClick, disabled }) {
@@ -168,13 +193,24 @@ function MapBtn({ children, label, onClick, disabled }) {
     className={`h-btn-sm min-w-[2.25rem] px-2 rounded-md border border-border text-caption font-semibold text-muted hover:text-primary hover:border-brand-bright disabled:opacity-40 disabled:hover:border-border disabled:hover:text-muted transition-colors ${FOCUS}`}>{children}</button>
 }
 
-function MapKey({ agreement, variance }) {
+const agreementText = ({ hits, k }) => hits * 2 <= k
+  ? ` For this player the map is only a rough guide: ${hits ? `just ${hits}` : 'none'} of the true ${k} nearest ${hits === 1 ? 'is' : 'are'} also nearest on the map, so trust the numbers.`
+  : ` Here, ${hits} of the true ${k} nearest are also nearest on the map.`
+
+function MapKey({ agreement, variance, stats }) {
+  const shown = Math.round((variance[0] + variance[1]) * 100)
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-2.5 text-caption text-secondary">
-      <span className="flex items-center gap-1.5"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill={SUBJECT} /><circle cx="8" cy="8" r="7.2" fill="none" stroke={SUBJECT} strokeWidth="1.2" /></svg>Reference</span>
-      <span className="flex items-center gap-1.5"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill={MATCH} /></svg>Closest matches, numbered by true rank</span>
-      <span className="flex items-center gap-1.5"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3" fill={POP} fillOpacity="0.6" /></svg>Everyone else compared</span>
-      {agreement && <span className="text-muted sm:ml-auto tabular-nums">Map keeps {agreement.hits} of the true {agreement.k} nearest · shows {Math.round((variance[0] + variance[1]) * 100)}% of the variation</span>}
+    <div className="pt-2.5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-caption text-secondary">
+        <span className="flex items-center gap-1.5"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill={SUBJECT} /><circle cx="8" cy="8" r="7.2" fill="none" stroke={SUBJECT} strokeWidth="1.2" /></svg>Reference</span>
+        <span className="flex items-center gap-1.5"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill={MATCH} /></svg>Closest matches, numbered by true rank</span>
+        <span className="flex items-center gap-1.5"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3" fill={POP} fillOpacity="0.6" /></svg>Everyone else compared</span>
+      </div>
+      <p className="pt-2 text-caption text-muted max-w-prose">
+        <b className="text-secondary font-semibold">Why isn’t every nearby dot a match?</b> The map squeezes {stats ? `${stats} stats` : 'every stat'} onto two axes, which hold {shown}% of the differences between players.
+        Two dots can sit side by side and still differ on stats the flat map can’t show, like two planes whose shadows overlap at different heights. The matches are ranked on all {stats ? stats : 'the'} stats.
+        {agreement ? agreementText(agreement) : ''} Hover a dot to see its real rank.
+      </p>
     </div>
   )
 }
