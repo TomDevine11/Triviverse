@@ -100,6 +100,7 @@ export const CUES = {
   scoring: ['scoring', 'score', 'goals', 'attack', 'attacking', 'firepower', 'free-scoring', 'scored'],
   expected: ['expected', 'xg', 'underperforming', 'overperforming', 'underperform', 'overperform', 'luck', 'lucky', 'unlucky', 'expected results', 'finishing'],
   young: ['young', 'youngster', 'youngsters', 'teenager', 'teenagers', 'teen', 'wonderkid', 'wonderkids', 'prospect', 'prospects', 'under 21', 'u21', 'under 23', 'u23', 'academy'],
+  profile: ['profile', 'breakdown', 'break down', 'strengths', 'strength', 'what makes', 'tell me about', 'who is', 'statistical identity', 'analyse', 'analyze', 'analysis of', 'scouting report'],
   team: ['team', 'teams', 'side', 'sides', 'club', 'clubs', 'squad', 'squads'],
   player: ['player', 'players', 'footballer', 'footballers', 'who'],
   peak: ['peak', 'prime', 'best season', 'at their best', 'at his best', 'golden era', 'vintage', 'in their pomp'],

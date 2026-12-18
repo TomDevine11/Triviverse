@@ -9,8 +9,8 @@
 // without touching the analysis. Adding a capability = one entry here plus one builder.
 
 import { parse } from './parse'
-import { atAgeReport, compareReport, developmentReport, improvedReport, outlierReport, rankReport, similarReport } from './playerReports'
-import { teamChangeReport, teamHalvesReport, teamLuckReport, teamSimilarReport, teamStyleReport, teamsUnusualReport } from './teamReports'
+import { atAgeReport, compareReport, developmentReport, improvedReport, outlierReport, profileReport, rankReport, similarReport } from './playerReports'
+import { teamChangeReport, teamCompareReport, teamHalvesReport, teamLuckReport, teamSimilarReport, teamStyleReport, teamsUnusualReport } from './teamReports'
 import { marketReport, signReport } from './recruitReports'
 
 const has = (p, ...cues) => cues.some(c => p.cues.has(c))
@@ -39,6 +39,16 @@ export const INTENTS = [
     key: 'player.development', label: 'Development', needs: ['index'], run: developmentReport,
     score: p => nPlayers(p) === 1 ? (has(p, 'develop') ? 3 : 1) - (has(p, 'similar') ? 1.5 : 0) : 0,
     plan: p => ({ pid: p.players[0].person.pid }),
+  },
+  {
+    key: 'player.profile', label: 'Player breakdown', needs: ['index'], run: profileReport,
+    score: p => nPlayers(p) === 1 && has(p, 'profile') ? 3.3 - (has(p, 'similar') ? 2 : 0) : 0,
+    plan: p => ({ pid: p.players[0].person.pid, season: seasons(p)[0] ?? null }),
+  },
+  {
+    key: 'team.compare', label: 'Team comparison', needs: ['teams'], run: teamCompareReport,
+    score: p => nClubs(p) >= 2 && nPlayers(p) === 0 ? 3 + has(p, 'compare') : 0,
+    plan: p => ({ tids: p.clubs.slice(0, 2).map(x => x.club.id), seasons: seasons(p) }),
   },
   {
     key: 'players.improved', label: 'Most improved', needs: ['index', 'recruit'], run: improvedReport,
