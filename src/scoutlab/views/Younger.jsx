@@ -77,7 +77,7 @@ function Results({ data, star }) {
                 <div className="mt-1"><RoleTag data={data} row={x.row} compact /></div>
                 <MarketLine info={x.info} className="block mt-1" />
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Link to={similarPath(star.id, x.row.id)} className={`${buttonQuiet} !h-btn-sm !px-3 !text-caption`}>Compare</Link>
+                  <Link to={similarPath(star.id, x.row.id)} aria-label={`Compare ${x.row.name}`} className={`${buttonQuiet} !h-btn-sm !px-3 !text-caption`}>Compare</Link>
                   <ShortlistButton row={x.row} reason={`Profile like ${star.name} at ${star.age}`} from="younger" className="!h-btn-sm !px-3 !text-caption" />
                 </div>
               </div>
@@ -90,7 +90,7 @@ function Results({ data, star }) {
       <section aria-labelledby="yv-then">
         <h2 id="yv-then" className="text-display-sm font-display text-primary">Who looked like {name} at {star.age} before, and what happened next</h2>
         <p className="pt-1 text-body text-muted max-w-[68ch]">Players in seasons up to {data.currentStart - 2}/{String(data.currentStart - 1).slice(2)} who were {star.age} and played most like {name} did then. Their later seasons are facts, not forecasts. Seasons outside the top five leagues aren’t in our data, so “no later seasons” can mean a move elsewhere, not a decline.</p>
-        {echoes.length > 0 && <p className="pt-2 text-body text-secondary"><b className="text-primary">{echoes.filter(e => regular(e) > 0).length} of {echoes.length}</b> were still top-five-league regulars (1,800+ minutes) within the next two seasons.</p>}
+        {echoes.length > 0 && <p className="pt-2 text-body text-secondary">At least <b className="text-primary">{echoes.filter(e => regular(e) > 0).length} of {echoes.length}</b> had a season of 1,800+ minutes within the next two that our data covers (the Premier League from 2015/16, the other four leagues from 2020/21), so this is a floor, not a rate.</p>}
         <ul className="pt-3 space-y-2">
           {echoes.map(e => (
             <li key={e.row.id} className="rounded-xl border border-border p-3 flex flex-wrap items-center gap-x-4 gap-y-2">

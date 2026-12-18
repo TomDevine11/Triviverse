@@ -2,7 +2,7 @@
 // the pipeline's reference answers (scripts/scout-lab/build_recruit.py, crosswalk.py).
 import { describe, it, expect, beforeAll } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
-import { loadRecruit, perfIn, pctGood, replacements, statsRow, marketPredict, youngerVersions, historicalEchoes, shortlist } from '../src/scoutlab/recruit.js'
+import { loadRecruit, perfIn, pctGood, replacements, marketPredict, youngerVersions, historicalEchoes, shortlist } from '../src/scoutlab/recruit.js'
 import { loadTeams } from '../src/scoutlab/teams.js'
 
 const read = f => JSON.parse(readFileSync(new URL(f, import.meta.url)))

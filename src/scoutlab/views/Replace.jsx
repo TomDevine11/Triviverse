@@ -131,7 +131,7 @@ function Results({ data, teams, target, dest, sp, set }) {
           </p>
           {res.list.length === 0 && <div className="rounded-2xl border border-border p-6 text-body-lg text-secondary">Nobody fits all of that. Try a bigger budget, a wider age range, more leagues or fewer minutes.</div>}
           <ol className="space-y-3">
-            {res.list.slice(0, shown).map((c, k) => <Candidate key={c.id} k={k} c={c} data={data} target={target} role={role} needs={needs} destRow={destRow} />)}
+            {res.list.slice(0, shown).map((c, k) => <Candidate key={c.id} k={k} c={c} data={data} target={target} stage={stage} role={role} needs={needs} destRow={destRow} />)}
           </ol>
           {res.list.length > shown && <button type="button" onClick={() => setShown(s => s + 12)} className={`${buttonQuiet} mt-4`}>Show more</button>}
         </section>
@@ -140,7 +140,7 @@ function Results({ data, teams, target, dest, sp, set }) {
   )
 }
 
-function Candidate({ k, c, data, target, role, needs, destRow }) {
+function Candidate({ k, c, data, target, role, needs, destRow, stage }) {
   const r = c.row, metrics = data.index.metrics
   const w = metrics.map(m => m.weight)
   const { alike, different } = useMemo(() => explain(target, r, w, metrics, 2), [target, r, w, metrics])
@@ -165,8 +165,8 @@ function Candidate({ k, c, data, target, role, needs, destRow }) {
       <div className="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-2">
         <Bar label="Role and style" value={c.role} />
         <Bar label="Performance" value={c.perf} sub={target.perf != null && role.i === target.role ? `${surname(target.name)}: ${Math.round(target.perf)}` : null} />
-        <Bar label="Age" value={c.age} />
-        <Bar label="Affordability" value={c.value} />
+        <Bar label="Age" value={c.age} empty={stage === 'any' ? 'not scored' : 'no data'} />
+        <Bar label="Affordability" value={c.value} empty={c.info?.value == null ? 'no value' : 'not scored'} />
         <Bar label="Team context" value={c.context} />
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2 text-caption text-secondary">
@@ -179,7 +179,7 @@ function Candidate({ k, c, data, target, role, needs, destRow }) {
         })).filter(Boolean).join(', ')} (percentile among {role.label.toLowerCase()}s).</p>}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Link to={similarPath(target.id, r.id)} className={buttonQuiet}>Compare with {surname(target.name)}</Link>
+        <Link to={similarPath(target.id, r.id)} aria-label={`Compare with ${surname(target.name)}: ${r.name}`} className={buttonQuiet}>Compare with {surname(target.name)}</Link>
         <ShortlistButton row={r} reason={`Replacement for ${target.name} (${role.label.toLowerCase()})`} from="replace" />
         <span className="text-[0.7rem] text-muted">{idConfText(c.info.idConf)}{r.conf === 'mixed' || r.conf === 'weak' ? ' · role reading is uncertain' : ''}</span>
       </div>

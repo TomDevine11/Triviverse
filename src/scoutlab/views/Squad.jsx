@@ -15,6 +15,7 @@ const KIND = {
   departed: { label: 'Who left', tone: 'Depth' },
   style: { label: 'Possible style mismatch', tone: 'Fit' },
 }
+const NOUN = { cb: ['centre-back', 'centre-backs'], fb: ['full-back', 'full-backs'], cm: ['central midfielder', 'central midfielders'], am: ['attacking midfielder', 'attacking midfielders'], wide: ['wide attacker', 'wide attackers'], cf: ['centre-forward', 'centre-forwards'] }
 const METRIC_WORD = { pass_pct: 'pass completion', long_pct: 'long-ball completion', key_passes: 'key passes', tackles: 'tackles', duel_pct: 'duels won' }
 
 export default function Squad() {
@@ -68,17 +69,17 @@ function Report({ data, teams, club, squad }) {
 
   const text = f => {
     switch (f.type) {
-      case 'depth': return <>Only <b>{f.have}</b> {fam[f.family].toLowerCase()} with a 600-minute league season in 2025/26 or 2026/27. A typical top-five squad has {f.median}. Youngsters without that record, and goalkeepers, aren’t counted.</>
-      case 'individual': return <>{pLink(f.row)}, first choice among the {fam[f.family].toLowerCase()} this season, ranks <b>{ordinal(f.perf)}</b> percentile among {roleOf(f.row).label.toLowerCase()}s on that role’s key numbers ({rows[f.row].season}). One season’s numbers: injuries, instructions or a struggling team can explain it.</>
-      case 'dropoff': return <>Behind {pLink(f.row)}, the best alternative among the {fam[f.family].toLowerCase()} is {pLink(f.alt)}, <b>{Math.round(f.gap)} points</b> lower on performance in role. If the first choice is missing, the side loses more here than elsewhere.</>
+      case 'depth': return <>Only <b>{f.have}</b> {NOUN[f.family][f.have === 1 ? 0 : 1]} with a 600-minute league season in 2025/26 or 2026/27. A typical top-five squad has {f.median}. Youngsters without that record, and goalkeepers, aren’t counted.</>
+      case 'individual': return <>{pLink(f.row)}, first choice among the {NOUN[f.family][1]} this season, ranks <b>{ordinal(f.perf)}</b> percentile among {roleOf(f.row).label.toLowerCase()}s on that role’s key numbers ({rows[f.row].season}). One season’s numbers: injuries, instructions or a struggling team can explain it.</>
+      case 'dropoff': return <>Behind {pLink(f.row)}, the best alternative among the {NOUN[f.family][1]} is {pLink(f.alt)}, <b>{Math.round(f.gap)} points</b> lower on performance in role. If the first choice is missing, the side loses more here than elsewhere.</>
       case 'reliance': return <>{pLink(f.row)} {f.key === 'goals' ? 'scored' : 'set up'} <b>{Math.round(f.share * 100)}%</b> of the club’s league {f.key} in {last?.season}.{f.stayed ? ' He is still here: much depends on him staying fit.' : ' He has left, so that output has to come from somewhere else.'}</>
       case 'departed': return <>{f.rows.length} regulars from {last?.season} have gone ({f.rows.map(i => surname(name(i))).join(', ')}): <b>{num(f.minutes)}</b> league minutes{f.goalShare != null && <> and {f.goals} goals, {Math.round(f.goalShare * 100)}% of the total</>}.</>
-      case 'style': return <>{club.name} {f.words} (Team Lab {f.dimScore > 0 ? '+' : ''}{f.dimScore.toFixed(1)} on {f.dim}), but {pLink(f.row)}, first choice among the {fam[f.family].toLowerCase()}, ranks <b>{ordinal(f.pct)}</b> among {roleOf(f.row).label.toLowerCase()}s for {METRIC_WORD[f.metric] ?? f.metric}. A possible mismatch, or a deliberate choice the data can’t see.</>
+      case 'style': return <>{club.name} {f.words} (Team Lab {f.dimScore > 0 ? '+' : ''}{f.dimScore.toFixed(1)} on {f.dim}), but {pLink(f.row)}, first choice among the {NOUN[f.family][1]}, ranks <b>{ordinal(f.pct)}</b> among {roleOf(f.row).label.toLowerCase()}s for {METRIC_WORD[f.metric] ?? f.metric}. A possible mismatch, or a deliberate choice the data can’t see.</>
       default: return null
     }
   }
   const action = f => f.row != null && f.type !== 'reliance' ? findReplacement(f.row) : f.type === 'reliance' ? findReplacement(f.row, `Who else does what ${surname(name(f.row))} does`)
-    : f.type === 'depth' && byFam[f.family]?.[0] ? findReplacement(byFam[f.family][0].row, `Find another ${fam[f.family].toLowerCase().replace(/s$/, '').replace('central midfield', 'central midfielder').replace('attacking midfield', 'attacking midfielder')}`)
+    : f.type === 'depth' && byFam[f.family]?.[0] ? findReplacement(byFam[f.family][0].row, `Find another ${NOUN[f.family][0]}`)
       : f.type === 'departed' && f.rows[0] != null ? findReplacement(f.rows[0], `Replace ${surname(name(f.rows[0]))}`) : null
 
   return (

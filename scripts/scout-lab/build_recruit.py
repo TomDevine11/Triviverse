@@ -370,6 +370,17 @@ def tm_data(tm_ids):
 
 # ── Market model ─────────────────────────────────────────────────────────────
 
+def team_strength(trow, k=10, prior=1.4):
+    """Points per match as a team-strength input. A season in progress is shrunk toward an average
+    side by matches played: 2.6 a game after 15 matches is mostly luck of the draw, and the model
+    would otherwise price a whole squad off it."""
+    if not trow or trow["ppm"] is None:
+        return None
+    if not trow["current"]:
+        return trow["ppm"]
+    return round((trow["ppm"] * trow["p"] + prior * k) / (trow["p"] + k), 3)
+
+
 def market_model(sample):
     """log(estimated value) ~ performance in role, minutes share, age, age², league, role, contract
     years left, team points per match. Five-fold cross-validated (folds by player id hash), so a
@@ -483,7 +494,7 @@ def main():
         trow = team_rows.get(f"{tid}:{rows[i]['skey']}") if tid else None
         sample.append(dict(pid=pid, i=i, value=v[2], perf=perf[i], age=v[1], league=rows[i]["league"], role=RKEYS[prim[i]],
                            share=min(1.0, rows[i]["min"] / league_minutes[trow["id"]]) if trow else rows[i]["min"] / (38 * 90),
-                           contract=max(0.0, years(VALUE_DATE, v[3])) if v[3] else None, ppm=trow["ppm"] if trow else None))
+                           contract=max(0.0, years(VALUE_DATE, v[3])) if v[3] else None, ppm=team_strength(trow)))
     model, pred, x_of = market_model(sample)
     print(f"market model: n {model['n']}, cross-validated R² {model['r2cv']}, rmse {model['rmse']}")
     market = []

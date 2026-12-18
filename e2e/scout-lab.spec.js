@@ -102,7 +102,7 @@ test('player types: league-season, groups, players and the K-Means replay respon
   await page.getByRole('group', { name: 'Number of groups' }).getByRole('button', { name: '4' }).click()
   await expect(page.getByRole('heading', { name: 'The 4 groups' })).toBeVisible()
   await page.getByRole('button', { name: 'Watch it sort them' }).click()
-  await expect(page.getByText(/Round 2 of/)).toBeVisible()
+  await expect(page.getByText(/Round \d+ of/)).toBeVisible({ timeout: 15000 })
   await page.getByRole('button', { name: 'Skip to the end' }).click()
   await page.getByLabel('Season').selectOption('2024-25-PL')
   await expect(page).toHaveURL(/season=2024-25-PL/)

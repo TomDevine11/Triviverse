@@ -51,7 +51,7 @@ export function ShortlistButton({ row, reason, from, className = '' }) {
   const list = useShortlist()
   const on = list.some(x => x.id === row.id)
   return (
-    <button type="button" aria-pressed={on} onClick={() => on ? shortlist.remove(row.id) : shortlist.add(row.id, reason, from)}
+    <button type="button" aria-pressed={on} aria-label={`${on ? 'Shortlisted' : 'Shortlist'} ${row.name}`} onClick={() => on ? shortlist.remove(row.id) : shortlist.add(row.id, reason, from)}
       className={`${buttonQuiet} ${on ? '!border-brand-bright !text-primary bg-brand-tint' : ''} ${className}`}>
       {on ? '★ Shortlisted' : '☆ Shortlist'}
     </button>
@@ -59,12 +59,12 @@ export function ShortlistButton({ row, reason, from, className = '' }) {
 }
 
 /** A 0-100 component score as a thin bar, or "no data". */
-export function Bar({ label, value, help, sub }) {
+export function Bar({ label, value, help, sub, empty = 'no data' }) {
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2 text-caption">
         <span className="text-muted truncate">{help ? <Explain id={help}>{label}</Explain> : label}</span>
-        <b className="tabular-nums text-secondary font-semibold">{value == null ? 'no data' : Math.round(value)}</b>
+        <b className="tabular-nums text-secondary font-semibold">{value == null ? empty : Math.round(value)}</b>
       </div>
       <div className="mt-1 h-1.5 rounded-full bg-board overflow-hidden" aria-hidden="true">
         {value != null && <div className="h-full rounded-full bg-brand-bright" style={{ width: `${Math.max(2, value)}%` }} />}
