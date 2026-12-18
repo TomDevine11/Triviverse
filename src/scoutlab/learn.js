@@ -4,7 +4,7 @@ export const LEARN = {
   neighbours: {
     title: 'Nearest neighbours',
     short: 'Picture every player as a point, placed by their stats. Similar players sit close together. To find matches, we measure from one player to everyone else and list the closest.',
-    maths: 'Exact k-nearest neighbours over 27 standardised statistics. It checks every player, with no shortcuts.',
+    maths: 'Exact k-nearest neighbours over 23 standardised statistics. It checks every player-season, with no shortcuts.',
   },
   gap: {
     title: 'Closest overall',
@@ -23,12 +23,12 @@ export const LEARN = {
   },
   self: {
     title: 'Why nobody scores 90',
-    short: 'Form and opponents change. Compare a player’s odd-numbered matches with their own even-numbered ones and the typical score is only 66. So a match in the high 50s is very close.',
+    short: 'Form and opponents change. Compare a player’s odd-numbered matches with their own even-numbered ones and the typical score is only 51. So a match in the 50s or 60s is very close.',
   },
   standard: {
     title: 'Putting stats on one scale',
-    short: 'A player might make 60 passes but 0.2 expected assists. To compare them fairly, every stat becomes “how far from average, compared with the usual spread”.',
-    maths: 'z = (value − mean) ÷ standard deviation, from the 306 outfield players with 900+ minutes, limited to ±3 so one freak number can’t take over.',
+    short: 'A player might make 60 passes but 0.2 assists. To compare them fairly, every stat becomes “how far from average, compared with the usual spread”, against the regulars in that player’s own league and season.',
+    maths: 'z = (value − mean) ÷ standard deviation, from the outfield players with 900+ minutes in the same league-season, limited to ±3 so one freak number can’t take over.',
   },
   weights: {
     title: 'Emphasis',
@@ -58,14 +58,14 @@ export const LEARN = {
     short: 'Pick a few players as starting points. Everyone joins the nearest one. Move each centre to the middle of its group. Repeat until nobody switches.',
   },
   pca: {
-    title: 'How 27 stats become a map',
-    short: 'You can’t draw 27 dimensions. PCA finds the two directions that spread the players out most and draws those. It’s like choosing the best angle for a photo of something 3-D.',
-    maths: 'Principal component analysis. Some information is always lost, so players who look close here can still differ in ways the map doesn’t show. The groups use all 27 stats.',
+    title: 'How 23 stats become a map',
+    short: 'You can’t draw 23 dimensions. PCA finds the two directions that spread the players out most and draws those. It’s like choosing the best angle for a photo of something 3-D.',
+    maths: 'Principal component analysis. Some information is always lost, so players who look close here can still differ in ways the map doesn’t show. The groups use all 23 stats.',
   },
   chooseK: {
     title: 'How many groups are there?',
     short: 'There’s no single right answer, because playing styles blend into each other. Repeatability asks: if we remove a fifth of the players and start again, do the same groups come back?',
-    maths: 'Mean adjusted Rand index over 30 refits on random 80% samples. 100% means identical groups, 0% means no better than chance.',
+    maths: 'Mean adjusted Rand index over 10 refits on random 80% samples. 100% means identical groups, 0% means no better than chance.',
   },
   twin: {
     title: 'The blind test',
@@ -73,8 +73,23 @@ export const LEARN = {
     maths: 'Some of the signal comes from the team: both halves share the same team-mates and manager. So this shows the profiles are consistent, not that style is independent of the team.',
   },
   xg: {
-    title: 'Expected goals, built here',
-    short: 'We trained a model on 42,499 shots from five leagues to learn how often a shot from each distance and angle goes in. When it says 37%, the real figure is 37%.',
-    maths: 'Logistic regression on distance, angle, header, free kick and counter-attack. Ten-fold cross-validated AUC 0.78.',
+    title: 'Expected goals (xG)',
+    short: 'How likely a shot was to go in, judged by thousands of similar shots: where it was taken, how, and from what kind of chance. 0.30 means a chance scored about three times in ten. Add them up and you get how many goals a player “should” have scored.',
+    maths: 'xG values come from the data provider and exist from 2022/23. For earlier seasons we show shot locations without xG rather than estimate it.',
+  },
+  fingerprint: {
+    title: 'Reading a fingerprint',
+    short: 'Six areas of play, each scored against the regulars in the same league and season. The dashed ring is average; further out is more. Stats like being dribbled past are turned round, so further out is always the good direction.',
+    maths: 'Each spoke is the mean standard score of that area’s stats, clipped at ±1.6 for drawing.',
+  },
+  heatmap: {
+    title: 'Heatmaps',
+    short: 'Every recorded touch over the season, gathered into a grid. It shows where a player actually spends their time, which positions on a team sheet often don’t.',
+    maths: 'From the data provider, for players with 450+ minutes. Available for the Premier League from 2018/19 and some recent seasons elsewhere.',
+  },
+  correlation: {
+    title: 'Correlation',
+    short: 'How closely two stats rise and fall together, from −1 (one up, the other down) through 0 (no link) to 1 (move in step). A link isn’t a cause: both can follow a third thing, like position.',
+    maths: 'Pearson’s r across the players shown.',
   },
 }

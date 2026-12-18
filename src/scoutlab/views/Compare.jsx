@@ -1,23 +1,33 @@
-import { useMemo, useState } from 'react'
-import { baseline, breakdown, explain, percentile, sortedColumns } from '../engine'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { baseline, breakdown, explain } from '../engine'
 import { MATCH, SUBJECT } from '../palette'
-import { POS, fmt, ordinal, surname } from '../lab'
+import { dimScores, fmt, loadPlayer, ordinal, playerPath, surname } from '../lab'
 import { buttonQuiet } from '../kit'
-import { Crest, Explain, Meta, Segmented } from '../ui'
-import Radar from '../charts/Radar'
+import { Crest, Explain, Meta } from '../ui'
+import Fingerprint from '../charts/Fingerprint'
 
-const RADAR = ['xa', 'box_passes', 'passes', 'pass_pct', 'prog_passes', 'takeons', 'npxg', 'box_touches', 'interceptions', 'aerials', 'touches', 'height']
+/** Loads both players' season records (raw values and percentiles), then compares. */
+export default function Compare(props) {
+  const { a, b } = props
+  const [got, setGot] = useState({})
+  useEffect(() => {
+    let live = true
+    Promise.all([a, b].map(p => loadPlayer(p.pid).then(x => x?.seasons.find(s => s.key === p.skey))))
+      .then(([ra, rb]) => { if (live) setGot({ a, b, rec: { a: { ...a, v: ra.v, pct: ra.pct }, b: { ...b, v: rb.v, pct: rb.pct } } }) })
+    return () => { live = false }
+  }, [a, b])
+  const rec = got.a === a && got.b === b ? got.rec : null
+  if (!rec) return <div className="min-h-[24rem] grid place-items-center text-body text-muted" role="status">Loading the comparison…</div>
+  return <Head {...props} a={rec.a} b={rec.b} />
+}
 
-export default function Compare({ data, a, b, score, distance, w, method, onSwap }) {
+function Head({ data, a, b, score, distance, w, method, onSwap }) {
   const { metrics, dimensions: dims } = data
-  const [base, setBase] = useState('ALL')
-  const group = base === 'POS' ? data.reference.filter(p => p.pos === a.pos) : data.reference
-  const cols = useMemo(() => sortedColumns(base === 'POS' ? data.reference.filter(p => p.pos === a.pos) : data.reference, metrics.length), [data, base, a.pos, metrics])
-  const pa = { p: a, pct: a.v.map((v, i) => percentile(v, cols[i])) }, pb = { p: b, pct: b.v.map((v, i) => percentile(v, cols[i])) }
   const rows = useMemo(() => breakdown(a, b, w, metrics), [a, b, w, metrics])
   const { alike, different } = useMemo(() => explain(a, b, w, metrics, 4), [a, b, w, metrics])
   const A = surname(a.name), B = surname(b.name) === A ? b.name : surname(b.name)
-  const axes = RADAR.map(k => { const i = metrics.findIndex(m => m.key === k); return { ...metrics[i], i } })
+  const pa = { pct: a.pct }, pb = { pct: b.pct }
   const maxShare = Math.max(...rows.map(r => r.share))
   const missing = rows.filter(r => r.missing)
 
@@ -35,12 +45,13 @@ export default function Compare({ data, a, b, score, distance, w, method, onSwap
 
       <div className="grid gap-x-10 gap-y-8 pt-8 lg:grid-cols-2">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
-            <h3 className="text-title-lg font-semibold text-primary"><Explain id="percentile">Percentile radar</Explain></h3>
-            <div className="w-full sm:w-auto"><Segmented label="Percentiles against" value={base} onChange={setBase} options={[{ value: 'ALL', label: 'v everyone' }, { value: 'POS', label: `v ${POS[a.pos].toLowerCase()}s` }]} /></div>
-          </div>
-          <Radar axes={axes} a={pa} b={pb} names={[A, B]} />
-          <p className="text-caption text-muted text-center">Percentiles against {group.length} {base === 'POS' ? `${POS[a.pos].toLowerCase()}s` : 'outfield players'} with 900+ minutes.</p>
+          <h3 className="text-title-lg font-semibold text-primary pb-2"><Explain id="fingerprint">Fingerprints, overlaid</Explain></h3>
+          <Fingerprint dims={dims} a={dimScores(a.z, metrics, dims)} b={dimScores(b.z, metrics, dims)} size={380} names={[a.name, b.name]} className="max-w-[26rem] mx-auto" />
+          <p className="flex justify-center gap-4 text-caption text-secondary">
+            <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: SUBJECT }} />{A}, {a.season}</span>
+            <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: MATCH }} />{B}, {b.season}</span>
+          </p>
+          <p className="pt-1 text-caption text-muted text-center">Each against their own league’s regulars that season. Dashed ring: league average.</p>
         </div>
 
         <div className="min-w-0 space-y-7">
@@ -59,7 +70,10 @@ export default function Compare({ data, a, b, score, distance, w, method, onSwap
             })}</ul> : <p className="text-body-lg text-secondary">Nothing big. No stat is far apart.</p>}
           </div>
           <Sum {...{ dims, rows, score, distance, method, a, b, w, metrics }} />
-          <button type="button" className={buttonQuiet} onClick={onSwap}>Find players like {B}</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={buttonQuiet} onClick={onSwap}>Find players like {B}</button>
+            <Link to={playerPath(b, b.skey)} className={buttonQuiet}>{B}’s profile</Link>
+          </div>
         </div>
       </div>
 
@@ -71,7 +85,7 @@ export default function Compare({ data, a, b, score, distance, w, method, onSwap
             <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: MATCH }} />{B}</span>
           </p>
         </div>
-        <p className="text-caption text-muted pb-3">Dots show percentiles. The bar on the right is how much each stat adds to the total gap between them, with your emphasis applied.</p>
+        <p className="text-caption text-muted pb-3">Dots show percentiles, each against their own league-season. The bar on the right is how much each stat adds to the total gap between them, with your emphasis applied.</p>
         {missing.length > 0 && <p className="text-caption text-muted pb-3">Too few attempts to judge, so left out of the score: {missing.map(r => metrics[r.i].label.toLowerCase()).join(', ')}.</p>}
         <div className="grid gap-x-12 gap-y-7 lg:grid-cols-2">
           {dims.map(d => {
@@ -100,7 +114,6 @@ function Side({ p, color, right }) {
         <div className="text-body-lg sm:text-title-lg font-bold text-primary text-balance">{p.name}</div>
         <div className={`mt-1 h-1 w-10 rounded-full ${right ? 'ml-auto' : ''}`} style={{ background: color }} />
         <Meta p={p} className="block mt-1.5" />
-        {p.now && <span className="block text-caption text-brand-bright">In the 2026/27 Premier League with {p.now.replace(/ (FC|AFC)$/, '').replace(/^AFC /, '')}</span>}
       </div>
     </div>
   )
@@ -126,7 +139,7 @@ function StatRow({ m, r, va, vb, pa, pb, max, names }) {
       {open && (
         <div className="lab-pop pb-3 text-caption text-secondary max-w-[60ch] space-y-1">
           <p>{m.definition}</p>
-          <p className="text-muted tabular-nums">{names[0]}: {pa == null ? 'no percentile' : `${ordinal(pa)} percentile`}. {names[1]}: {pb == null ? 'no percentile' : `${ordinal(pb)} percentile`}. League average {fmt(m.mean, m)}. {r.missing ? 'Left out of the score.' : `Adds ${(r.share * 100).toFixed(1)}% of the gap.`} Repeatability between halves of the season: {m.reliability.toFixed(2)} out of 1.</p>
+          <p className="text-muted tabular-nums">{names[0]}: {pa == null ? 'no percentile' : `${ordinal(pa)} percentile`}. {names[1]}: {pb == null ? 'no percentile' : `${ordinal(pb)} percentile`}. {r.missing ? 'Left out of the score.' : `Adds ${(r.share * 100).toFixed(1)}% of the gap.`}</p>
         </div>
       )}
     </div>
