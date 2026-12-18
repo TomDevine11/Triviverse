@@ -160,8 +160,11 @@ describe('the six specified questions, end to end', () => {
     const emb = r.blocks.find(b => b.chart?.type === 'embedding').chart
     expect(emb.population.length).toBeGreaterThan(100)
     expect(emb.neighbours.length).toBeGreaterThanOrEqual(8)
-    const scores = emb.neighbours.map(n => n.score)
+    // The drawn matches (first 16) are in score order; the rest of the list only gives each
+    // dot its true rank in the tooltip, where per-pair scaling can swap neighbours by a point.
+    const scores = emb.neighbours.slice(0, 16).map(n => n.score)
     expect([...scores].sort((a, b) => b - a)).toEqual(scores)
+    expect(emb.metrics.length).toBe(23)
   }, 30000)
   it('Salah at 23 says Salah’s own data starts later', async () => {
     const r = await report('Who played most like Salah at 23?')

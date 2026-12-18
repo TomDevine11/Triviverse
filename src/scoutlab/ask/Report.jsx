@@ -148,7 +148,7 @@ function ReportTable({ b }) {
 
 function chart(c, onAsk, go) {
   switch (c.type) {
-    case 'embedding': return <EmbeddingMap population={c.population} weights={c.weights} refId={c.refId} neighbours={c.neighbours} onSelect={p => onAsk(`Who was ${p.name}’s closest statistical match in ${p.sub.split(' · ')[1]?.slice(0, 7) ?? ''}?`)} />
+    case 'embedding': return <EmbeddingMap population={c.population} weights={c.weights} refId={c.refId} neighbours={c.neighbours} metrics={c.metrics} onSelect={p => onAsk(`Who was ${p.name}’s closest statistical match in ${p.sub.split(' · ')[1]?.slice(0, 7) ?? ''}?`)} />
     case 'parallel': return <ParallelCoords axes={c.axes} players={c.players} />
     case 'distRows': return <DistributionRows rows={c.rows.map(r => ({ ...r, format: fmtOf(r.fmt) }))} names={c.names} />
     case 'beeswarm': return <Beeswarm points={c.points} highlight={new Map(c.highlight)} format={fmtOf(c.fmt)} axisLabel={c.axisLabel} />

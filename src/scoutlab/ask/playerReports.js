@@ -39,13 +39,13 @@ function neighbourFigures(index, subject, pool, results, w, { scopeText }) {
   const differ = explain(subject, top.player, w, index.metrics, 4).different.map(d => d.i)
   const keys = [...new Set([...highlights, ...differ])].slice(0, 9)
   return [
-    block.figure({ type: 'embedding', population: mapPop.map(popEntry), weights: w, refId: subject.id, neighbours: results.slice(0, 16).map(r => ({ id: r.player.id, score: r.score })) }, {
+    block.figure({ type: 'embedding', population: mapPop.map(popEntry), weights: w, refId: subject.id, neighbours: results.slice(0, MAP_MAX).map(r => ({ id: r.player.id, score: r.score })), metrics: index.metrics }, {
       eyebrow: 'Similarity map', title: `${surname(subject.name)}’s statistical neighbourhood`,
       subtitle: `${trimmed ? `The ${MAP_MAX.toLocaleString('en-GB')} closest of ${pool.length.toLocaleString('en-GB')} player-seasons compared` : `All ${pool.length.toLocaleString('en-GB')} player-seasons compared`} (${scopeText}). Numbers are true ranks.`,
       explain: {
         measure: 'Each dot is a player-season placed by the two strongest directions of variation in its 23 standard scores (a weighted principal component analysis, the same weighting the search uses).',
         population: scopeText,
-        reading: 'Closer usually means more similar, but the ranking itself is calculated from all 23 stats. The note under the map says how many of the true ten nearest are also nearest on the map.',
+        reading: 'Closer usually means more similar, but the ranking itself is calculated from all 23 stats. A grey dot beside the reference only looks close: hover it to see its true rank and where it differs.',
         limits: 'A flat map of a 23-dimensional profile bends some distances. It is not a map of where players stand on the pitch, and the axes have no fixed football meaning.',
       },
     }),
@@ -369,7 +369,7 @@ export async function outlierReport(p, { index }) {
         eyebrow: 'Ranked', title: 'Average gap to the five closest players', subtitle: scope,
         explain: { measure: 'For each player, the weighted average gap (in standard deviations per stat) to his five nearest neighbours in this population.', reading: 'Longer bar = fewer players like him. The dashed line is the median player.', limits: 'Unusual can mean an unusual role or a small sample of matches, as well as a unique talent.' },
       }),
-      block.figure({ type: 'embedding', population: [top.r, ...pool.filter(x => x.pid !== top.r.pid)].map(popEntry), weights: w, refId: top.r.id, neighbours: results.slice(0, 8).map(r => ({ id: r.player.id, score: r.score })) }, {
+      block.figure({ type: 'embedding', population: [top.r, ...pool.filter(x => x.pid !== top.r.pid)].map(popEntry), weights: w, refId: top.r.id, neighbours: results.map(r => ({ id: r.player.id, score: r.score })), metrics: index.metrics }, {
         eyebrow: 'Similarity map', title: `${surname(top.r.name)} and his nearest neighbours`, subtitle: 'Even the closest matches sit apart from him.',
         explain: { measure: 'Weighted principal components of the 23 standard scores.', limits: 'The flat map distorts distances; the ranked gaps above are calculated in full.' },
       }),
