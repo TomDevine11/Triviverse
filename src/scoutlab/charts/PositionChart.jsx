@@ -25,7 +25,7 @@ export default function PositionChart({ series, teams, oppName }) {
   const half = (W - L - R) / (2 * Math.max(1, n - 1))
   return (
     <div ref={box} className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block w-full h-auto" role="img"
+      <svg data-chart viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block w-full h-auto" role="img"
         aria-label={`League position after each match: from ${series[0]?.pos ?? '?'} to ${series.at(-1)?.pos ?? '?'}. ${series.filter(m => res(m) === 'W').length} wins, ${series.filter(m => res(m) === 'D').length} draws, ${series.filter(m => res(m) === 'L').length} defeats.`}>
         {ticks.map(t => <g key={t}>
           <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="stroke-border" />

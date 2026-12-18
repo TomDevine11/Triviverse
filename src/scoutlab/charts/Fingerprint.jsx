@@ -16,7 +16,7 @@ export default function Fingerprint({ dims, a, b, size = 320, labels = true, nam
   const ring = f => dims.map((_, i) => pt(i, R * (0.12 + 0.88 * f)).join(',')).join(' ')
   const desc = (vals, n) => (n ? `${n}: ` : '') + dims.map((d, i) => `${d.label} ${word(vals[i])}`).join(', ')
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className={`w-full h-auto ${className}`} role="img"
+    <svg data-chart viewBox={`0 0 ${size} ${size}`} className={`w-full h-auto ${className}`} role="img"
       aria-label={b ? `${desc(a, names?.[0])}. ${desc(b, names?.[1])}.` : desc(a)}>
       <polygon points={ring(1)} className="fill-board stroke-border-strong" strokeWidth="1" />
       <polygon points={ring(unit(0))} fill="none" className="stroke-inert" strokeWidth="1" strokeDasharray="3 4" />

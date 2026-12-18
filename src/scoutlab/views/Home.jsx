@@ -11,6 +11,8 @@ import ShotMap from '../charts/ShotMap'
 import Heatmap from '../charts/Heatmap'
 import Scatter from '../charts/Scatter'
 import PlayerMap from '../charts/PlayerMap'
+import { AskBox } from '../ask/Ask'
+import { askPath } from '../ask/suggestions'
 
 const HERO_ORDER = ['Lamine Yamal', 'Erling Haaland', 'Florian Wirtz', 'Bruno Fernandes', 'Rodri', 'Alexander Isak', 'Kevin De Bruyne', 'Mohamed Salah', 'Jamal Musiala', 'Virgil van Dijk']
 const SHOWCASE = 'Bukayo Saka'
@@ -25,6 +27,7 @@ export default function Home({ home, index }) {
     .map(h => ({ subject: decode(h.subject, meta.qz), matches: h.matches.map(m => ({ player: decode(m, meta.qz), score: m.score })) })), [home, meta.qz])
   return (
     <>
+      <AskBand />
       <Hero hero={hero} dims={dims} metrics={metrics} index={index} twin={meta.twin} cov={home.coverage} />
       <Proof cov={home.coverage} />
       <Discoveries home={home} dims={dims} metrics={metrics} />
@@ -32,6 +35,31 @@ export default function Home({ home, index }) {
       <Windows index={index} />
       <Trust twin={meta.twin} cov={home.coverage} />
     </>
+  )
+}
+
+// ── 0. Ask: the front door. A question in, an analytical report out ─────────────────────
+
+const ASK_STARTERS = ['Who was Neymar’s closest statistical match in 2025/26?', 'Why has Manchester City’s performance changed between 2024/25 and 2025/26?', 'Who should Manchester United sign to improve their midfield?', 'Which teams have the most unusual playing styles?']
+
+function AskBand() {
+  return (
+    <section aria-labelledby="ask-title" className="relative mt-6 rounded-3xl border border-border-strong tv-board px-5 py-7 sm:px-9 sm:py-9 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-brand/20 blur-3xl" />
+      <div className="relative grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+        <div>
+          <Eyebrow>New · Ask Scout Lab</Eyebrow>
+          <h2 id="ask-title" className="mt-2 text-display-md font-display text-primary text-balance">Ask a question. Get the analysis.</h2>
+          <p className="mt-2 text-body-lg text-secondary max-w-[44ch]">Players, teams, styles, the market. Every answer is a report built from the data, with the charts and method shown.</p>
+        </div>
+        <div className="min-w-0">
+          <AskBox placeholder="e.g. Who played most like Salah at 23?" />
+          <div className="mt-3 flex flex-wrap gap-x-1 gap-y-1 -ml-2">
+            {ASK_STARTERS.map(q => <Link key={q} to={askPath(q)} className={`px-2 py-1 rounded-md text-caption font-semibold text-brand-bright hover:text-primary hover:bg-brand-tint transition-colors ${FOCUS}`}>{q}</Link>)}
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }
 

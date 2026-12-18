@@ -59,6 +59,13 @@ export const LAB_ROUTES = [
     body: ['Every player in a current top-five squad with his role, performance in that role, age, estimated market value and contract, linked to his career and transfers.'],
   },
   {
+    path: '/scout-lab/ask', name: 'Ask Scout Lab',
+    title: 'Ask a football question, get an analytical report | Triviverse Scout Lab',
+    h1: 'Ask a football question',
+    description: 'Type a question about players, teams or the transfer market and get a report built from league data: closest matches, playing styles, market value, squad needs, with charts and the method shown.',
+    body: ['Questions are matched to analyses Scout Lab can run; every number comes from the data, and anything the data can’t answer is said plainly.'],
+  },
+  {
     path: '/scout-lab/recruitment/replace', name: 'Find a replacement',
     title: 'Find a replacement for any footballer | Triviverse Scout Lab',
     h1: 'Find a replacement',

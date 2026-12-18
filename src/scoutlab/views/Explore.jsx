@@ -62,11 +62,11 @@ export default function Explore({ data }) {
         <section aria-label="Chart" className="min-w-0">
           <div className="tv-board rounded-2xl border border-border-strong p-3 sm:p-4">
             {pts.length > 2 ? <Scatter points={pts} xLabel={mx.label} yLabel={my.label} fx={v => fmtAxis(v, mx)} fy={v => fmtAxis(v, my)} marked={marked} named={named}
-              colorOf={p => POS_COLOR[p.pos]} onSelect={p => set({ player: p.id })} label={`${my.label} against ${mx.label}, ${pts.length} players`} />
+              colorOf={p => POS_COLOR[p.pos]} trend onSelect={p => set({ player: p.id })} label={`${my.label} against ${mx.label}, ${pts.length} players`} />
               : <div className="aspect-[4/3] grid place-items-center text-body text-muted" role="status">{arch ? 'Not enough players with both stats.' : 'Loading…'}</div>}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 px-1">
               <p className="flex gap-4 text-caption text-secondary">{Object.entries(POS_COLOR).map(([k, c]) => <span key={k} className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: c }} />{POS[k]}s</span>)}</p>
-              <p className="text-caption text-muted">Dashed lines: averages. {mx.unit === '%' || my.unit === '%' ? 'Rates need a minimum number of attempts; players below it are left off.' : 'Per 90 minutes.'}</p>
+              <p className="text-caption text-muted">Dashed lines: averages. Solid line: the overall trend, with its correlation (r). {mx.unit === '%' || my.unit === '%' ? 'Rates need a minimum number of attempts; players below it are left off.' : 'Per 90 minutes.'}</p>
             </div>
           </div>
           {stats && <Insight stats={stats} mx={mx} my={my} sp={sp} skey={skey} />}

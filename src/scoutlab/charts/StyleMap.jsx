@@ -23,7 +23,7 @@ export default function StyleMap({ points, axes, colorOf, hollow, faded, marked,
   const any = Boolean(marked?.size || sel || trail?.length)
   return (
     <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto select-none touch-manipulation" role="img" aria-label={label}>
+      <svg data-chart viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto select-none touch-manipulation" role="img" aria-label={label}>
         <rect x="0" y="0" width={W} height={H} rx="14" className="fill-board" />
         <line x1={PAD} x2={W - PAD} y1={PAD + sc.cy * (H - 2 * PAD)} y2={PAD + sc.cy * (H - 2 * PAD)} className="stroke-border" strokeDasharray="3 5" />
         <line y1={PAD} y2={H - PAD} x1={PAD + sc.cx * (W - 2 * PAD)} x2={PAD + sc.cx * (W - 2 * PAD)} className="stroke-border" strokeDasharray="3 5" />

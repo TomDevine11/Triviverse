@@ -3,7 +3,7 @@ import { PITCH_LINE } from '../palette'
 // Pitch markings in metres (105 x 68). `half` draws the attacking half, goal at the top.
 export function HalfPitch({ children, className = '', label }) {
   return (
-    <svg viewBox="-2 -2 72 56.5" className={`w-full h-auto ${className}`} role="img" aria-label={label}>
+    <svg data-chart viewBox="-2 -2 72 56.5" className={`w-full h-auto ${className}`} role="img" aria-label={label}>
       <rect x="0" y="0" width="68" height="52.5" rx="0.6" className="fill-board" />
       <g fill="none" stroke={PITCH_LINE} strokeWidth="0.3">
         <rect x="0" y="0" width="68" height="52.5" />
@@ -21,7 +21,7 @@ export function HalfPitch({ children, className = '', label }) {
 
 export function FullPitch({ children, className = '', label }) {
   return (
-    <svg viewBox="-2 -2 109 72" className={`w-full h-auto ${className}`} role="img" aria-label={label}>
+    <svg data-chart viewBox="-2 -2 109 72" className={`w-full h-auto ${className}`} role="img" aria-label={label}>
       <rect x="0" y="0" width="105" height="68" rx="0.6" className="fill-board" />
       {children}
       <g fill="none" stroke={PITCH_LINE} strokeWidth="0.35">

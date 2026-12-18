@@ -34,8 +34,8 @@ export const FINISH = [
 ]
 export const finishOf = r => FINISH.find(f => f.test(r))
 
-export function loadTeams() {
-  teamsP ??= import('./data/teams/index.json').then(({ default: d }) => {
+/** The raw Team Lab index to the in-memory one. Pure. */
+export function buildTeams(d) {
     const { meta } = d, q = meta.qz
     const metrics = meta.metrics.map(m => ({ ...m, hi: WORDS[m.key]?.[0], lo: WORDS[m.key]?.[1] }))
     const level = meta.quality.map(x => ({ ...x, dim: 'level', invert: false, unit: '', short: x.label }))
@@ -51,7 +51,10 @@ export function loadTeams() {
       ...meta, metrics, level, rows, byId, byClub, questions: d.questions,
       weights: metrics.map(m => m.weight), strength: { metrics: [...metrics, ...level], weights: meta.weightsStrength },
     }
-  })
+}
+
+export function loadTeams() {
+  teamsP ??= import('./data/teams/index.json').then(({ default: d }) => buildTeams(d))
   return teamsP
 }
 

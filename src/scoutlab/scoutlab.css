@@ -21,3 +21,18 @@
 .lab-move { transition: left var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring); }
 /* A league-season with team data but too few player stats: hatched, not filled. */
 .lab-partial { background: repeating-linear-gradient(135deg, rgba(167, 139, 250, 0.22) 0 3px, transparent 3px 7px); }
+
+/* ── Visualisation system (src/scoutlab/viz) */
+.lab-draw { transition: stroke-dashoffset var(--duration-dramatic) var(--ease-out); }
+@keyframes lab-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.lab-shimmer { background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.08), transparent); animation: lab-shimmer 1.4s ease-in-out infinite; }
+@keyframes lab-rise { from { opacity: 0; transform: translateY(10px); } }
+.lab-rise { animation: lab-rise var(--duration-slow) var(--ease-out) both; }
+@keyframes lab-dots { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+.lab-dots i { animation: lab-dots 1.2s infinite ease-in-out both; }
+.lab-dots i:nth-child(2) { animation-delay: 0.15s; }
+.lab-dots i:nth-child(3) { animation-delay: 0.3s; }
+@media (prefers-reduced-motion: reduce) {
+  .lab-mark, .lab-glide, .lab-bar, .lab-move, .lab-draw { transition: none !important; }
+  .lab-shimmer, .lab-rise, .lab-pop, .lab-dots i { animation: none !important; }
+}
