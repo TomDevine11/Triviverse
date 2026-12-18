@@ -19,3 +19,5 @@
 .lab-mark { transition: transform var(--duration-dramatic) var(--ease-spring), fill var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out); }
 .lab-bar { transform-origin: left; transition: transform var(--duration-slow) var(--ease-spring); }
 .lab-move { transition: left var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring); }
+/* A league-season with team data but too few player stats: hatched, not filled. */
+.lab-partial { background: repeating-linear-gradient(135deg, rgba(167, 139, 250, 0.22) 0 3px, transparent 3px 7px); }

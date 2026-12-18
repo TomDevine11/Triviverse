@@ -5,6 +5,7 @@ import { LEAGUES, POS, dimScores, fmt, loadPlayer, num, ordinal, similarPath, su
 import { FOCUS, buttonQuiet } from '../kit'
 import { LEAGUE_COLOR } from '../palette'
 import { Crest, Eyebrow, Explain } from '../ui'
+import { loadClubs, teamPath } from '../teams'
 import Fingerprint from '../charts/Fingerprint'
 import CareerChart from '../charts/CareerChart'
 import ShotMap from '../charts/ShotMap'
@@ -52,6 +53,8 @@ function Profile({ player, index, sp, setSp }) {
   }, [s.key])
   useEffect(() => { document.title = `${player.name}, ${s.season}: style, matches and shots | Triviverse Scout Lab` }, [player, s])
 
+  const [clubs, setClubs] = useState(null)
+  useEffect(() => { loadClubs().then(c => setClubs(new Map(c.map(x => [x.name, x])))).catch(() => {}) }, [])
   const bio = [player.nat, player.dob && `born ${new Date(player.dob).getFullYear()}`, player.height && `${player.height} cm`, player.foot && player.foot !== 'unknown' && `${player.foot}-footed`, player.now && `now at ${player.now}`].filter(Boolean)
   const shots = s.shots?.length ? s.shots : null
 
@@ -85,7 +88,7 @@ function Profile({ player, index, sp, setSp }) {
       <div className="grid gap-8 pt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section aria-labelledby="fp" className="min-w-0">
           <h2 id="fp" className="text-title-lg font-semibold text-primary"><Explain id="fingerprint">Style fingerprint</Explain></h2>
-          <p className="text-caption text-muted">{s.season} {s.comp}, {s.club} · {POS[s.pos]} · against the league’s regulars that season</p>
+          <p className="text-caption text-muted">{s.season} {s.comp}, {s.club.split(' / ').map((c, i) => <span key={c}>{i ? ' / ' : ''}{clubs?.get(c) ? <Link to={teamPath(clubs.get(c), s.key)} className={`text-secondary underline decoration-border-strong underline-offset-2 hover:text-primary rounded ${FOCUS}`}>{c}</Link> : c}</span>)} · {POS[s.pos]} · against the league’s regulars that season</p>
           <Fingerprint dims={dims} a={ds} size={360} className="max-w-[24rem] mx-auto mt-2" />
           <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5">
             {dims.map((d, i) => <li key={d.key} className="flex items-baseline justify-between gap-2 border-b border-border pb-1.5">
@@ -122,7 +125,10 @@ function Profile({ player, index, sp, setSp }) {
         </div>
       </section>
 
-      {inIndex && <section className="pt-12 flex flex-wrap gap-3">
+      {s.club.split(' / ').some(c => clubs?.get(c)) && <section className="pt-12 flex flex-wrap gap-3">
+        {s.club.split(' / ').filter(c => clubs?.get(c)).map(c => <Link key={c} to={teamPath(clubs.get(c), s.key)} className={buttonQuiet}>{c} in {s.season}: the team’s profile</Link>)}
+      </section>}
+      {inIndex && <section className="pt-3 flex flex-wrap gap-3">
         <Link to={`/scout-lab/types?season=${s.key}&player=${encodeURIComponent(rid)}`} className={buttonQuiet}>See {surname(player.name)} on the {s.season} player-type map</Link>
         <Link to={`/scout-lab/explore?season=${s.key}&player=${encodeURIComponent(rid)}`} className={buttonQuiet}>Plot {surname(player.name)} in the stat explorer</Link>
       </section>}

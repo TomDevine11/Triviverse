@@ -6,7 +6,11 @@ const ranked = page => page.locator('section[aria-label="Ranked matches"] ol b.b
 const names = async page => (await ranked(page).allInnerTexts()).map(t => t.replace(/\s*[▲▼].*$/s, '').trim())
 const pageSearch = page => page.locator('main').getByRole('combobox', { name: 'Search for a player' })
 
-for (const path of ['/scout-lab', '/scout-lab/similar', `/scout-lab/players/${SAKA}`, '/scout-lab/types', `/scout-lab/types?season=2024-25-LL`, '/scout-lab/explore']) {
+const CITY = '3039', CITY18 = '3039:2017-18-PL', ARSENAL = '9145', BURNLEY = '6573', NAPOLI = '02943'
+for (const path of ['/scout-lab', '/scout-lab/similar', `/scout-lab/players/${SAKA}`, '/scout-lab/types', `/scout-lab/types?season=2024-25-LL`, '/scout-lab/explore',
+  '/scout-lab/teams', `/scout-lab/teams?team=${encodeURIComponent(CITY18)}`, '/scout-lab/teams?q=relegated&color=finish',
+  `/scout-lab/teams/${ARSENAL}`, `/scout-lab/teams/${CITY}?season=2014-15-PL`, `/scout-lab/teams/${NAPOLI}?season=2022-23-SA`, '/scout-lab/teams/compare',
+  `/scout-lab/teams/compare?a=${encodeURIComponent(CITY18)}&b=${encodeURIComponent('6573:2021-22-PL')}`]) {
   test(`${path} renders, fits the screen and is accessible`, async ({ page }) => {
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
@@ -127,4 +131,111 @@ test('explanations open, stay on screen and close with Escape', async ({ page })
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width)
   await page.keyboard.press('Escape')
   await expect(note).toHaveCount(0)
+})
+
+// ── Team Lab ────────────────────────────────────────────────────────────────
+
+test('navigation: Players holds the player tools at their old addresses, Teams is its own section', async ({ page }) => {
+  await page.goto('/scout-lab/types')
+  const nav = page.getByRole('navigation', { name: 'Scout Lab' })
+  await expect(nav.getByRole('link', { name: 'Players' })).toHaveAttribute('aria-current', 'true')
+  const tools = page.getByRole('navigation', { name: 'Player tools' })
+  await tools.getByRole('link', { name: 'Stat explorer' }).click()
+  await expect(page).toHaveURL(/\/scout-lab\/explore$/)
+  await nav.getByRole('link', { name: 'Teams' }).click()
+  await expect(page).toHaveURL(/\/scout-lab\/teams$/)
+  await expect(page.getByRole('navigation', { name: 'Player tools' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/every team-season/i)
+})
+
+test('global search finds clubs and opens the team profile', async ({ page }) => {
+  await page.goto('/scout-lab')
+  const box = page.getByRole('combobox', { name: 'Search for a player or club' })
+  await box.fill('arsenal')
+  await page.getByRole('option', { name: /Arsenal.*Club/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/scout-lab/teams/${ARSENAL}\\?season=`))
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Arsenal')
+})
+
+test('style map: a question lights up teams, a team opens its panel, the panel leads on', async ({ page }) => {
+  await page.goto('/scout-lab/teams')
+  await page.getByRole('button', { name: /bottom-three sides played like a top-four team/ }).click()
+  await expect(page).toHaveURL(/q=relegated/)
+  const answers = page.getByRole('complementary', { name: /bottom-three sides/ })
+  await expect(answers.getByRole('listitem')).toHaveCount(10)
+  await answers.getByRole('listitem').first().getByRole('button').click()
+  await expect(page).toHaveURL(/team=/)
+  const panel = page.getByRole('complementary').first()
+  await expect(panel.getByRole('heading', { name: 'Closest team-seasons' })).toBeVisible()
+  await expect(panel.getByRole('list').last().getByRole('listitem')).toHaveCount(5)
+  await panel.getByRole('link', { name: 'Open profile' }).click()
+  await expect(page).toHaveURL(/\/scout-lab\/teams\/\d+\?season=/)
+  await expect(page.getByRole('heading', { name: 'League position, match by match' })).toBeVisible()
+})
+
+test('style map: colour, filters, the unusual and a club trail all respond', async ({ page }) => {
+  await page.goto('/scout-lab/teams')
+  await page.getByRole('group', { name: 'Colour by' }).getByRole('button', { name: 'Finish' }).click()
+  await expect(page).toHaveURL(/color=finish/)
+  await expect(page.getByText('Bottom three', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await page.getByRole('group', { name: 'Leagues' }).getByRole('button', { name: 'Premier League' }).click()
+  await expect(page.getByRole('button', { name: /Filters/ })).toContainText('/778')
+  await page.getByRole('button', { name: 'Show the unusual' }).click()
+  await expect(page.getByRole('button', { name: 'Show the unusual' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByLabel('Follow a club').selectOption(BURNLEY)
+  await expect(page).toHaveURL(new RegExp(`club=${BURNLEY}`))
+  await expect(page.locator('svg polyline')).toHaveCount(1)
+})
+
+test('team profile: seasons switch, partial seasons explain themselves, the squad sorts and links', async ({ page }) => {
+  await page.goto(`/scout-lab/teams/${CITY}?season=2023-24-PL`)
+  await expect(page.getByText(/1st of 20/).first()).toBeVisible()
+  await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: /2014\/15/ }).click()
+  await expect(page).toHaveURL(/season=2014-15-PL/)
+  await expect(page.getByText(/too few of this season’s matches to profile its style/)).toBeVisible()
+  await expect(page.getByText(/too few of 2014\/15’s matches to split the team’s output/)).toBeVisible()
+  await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: /2023\/24/ }).click()
+  await page.getByRole('group', { name: 'Match on' }).getByRole('button', { name: 'Style and strength' }).click()
+  await expect(page.getByText(/dominated their league about as much/)).toBeVisible()
+  const table = page.getByRole('table', { name: /squad, sortable/ })
+  await table.getByRole('button', { name: /^Goals/ }).click()
+  await expect(table.getByRole('row').nth(1)).toContainText('Erling Haaland')
+  await table.getByRole('link', { name: 'Erling Haaland' }).click()
+  await expect(page).toHaveURL(/\/scout-lab\/players\/\w+\?season=2023-24-PL/)
+  await page.getByRole('link', { name: /Manchester City in 2023\/24: the team’s profile/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/scout-lab/teams/${CITY}\\?season=2023-24-PL`))
+})
+
+test('team profile: shots for and against, with xG only from 2022/23', async ({ page }) => {
+  await page.goto(`/scout-lab/teams/${NAPOLI}?season=2022-23-SA`)
+  await expect(page.getByText(/xG · bigger dot = better chance/).first()).toBeVisible({ timeout: 15000 })
+  await page.goto(`/scout-lab/teams/${NAPOLI}?season=2020-21-SA`)
+  await expect(page.getByText(/No xG for this season/).first()).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText(/No expected goals for 2020\/21/)).toBeVisible()
+})
+
+test('team comparison: pickers, the level strip and style or strength', async ({ page }) => {
+  await page.goto(`/scout-lab/teams/compare?a=${encodeURIComponent(CITY18)}`)
+  await expect(page.getByRole('group', { name: 'How good each team was' })).toBeVisible()
+  await expect(page.getByText('style match', { exact: true })).toBeVisible()
+  await page.getByLabel('Second team: club').selectOption(BURNLEY)
+  await expect(page).toHaveURL(new RegExp(`b=${BURNLEY}`))
+  await expect(page.getByText(/^(Different styles|Related styles|Same style)/)).toBeVisible()
+  await page.getByRole('group', { name: 'Match on' }).getByRole('button', { name: 'Style and strength' }).click()
+  await expect(page.getByText('style and strength', { exact: true })).toBeVisible()
+})
+
+test('the home page has a working team demo', async ({ page }) => {
+  await page.goto('/scout-lab')
+  const chips = page.getByRole('group', { name: 'Example teams' }).getByRole('button')
+  await chips.nth(2).click()
+  await expect(chips.nth(2)).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('link', { name: /compare them in full/ }).click()
+  await expect(page).toHaveURL(/\/scout-lab\/teams\/compare\?a=/)
+})
+
+test('an unknown team says so', async ({ page }) => {
+  await page.goto('/scout-lab/teams/999999999')
+  await expect(page.getByText('We don’t have that team.')).toBeVisible()
 })

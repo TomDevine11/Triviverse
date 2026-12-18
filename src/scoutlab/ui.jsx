@@ -1,31 +1,36 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import BrandMark from '../components/BrandMark'
 import SiteCrest from '../components/Crest'
 import { LEARN } from './learn'
 import { LEAGUES, POS, num, playerPath, searchPlayers } from './lab'
+import { loadClubs, searchClubs, teamPath } from './teams'
 import { FOCUS } from './kit'
+// TheStatsAPI club names that differ from Transfermarkt's, which the crest lookup uses.
+// Written by scripts/scout-lab/build_teams.py (CREST_ALIAS), the one place the mapping lives.
+import CREST_ALIAS from './data/crests.json'
 
 /** Club badges on a pale disc: several (Tottenham, Newcastle) are too dark for the night canvas. */
-// TheStatsAPI club names that differ from Transfermarkt's, which the crest lookup uses.
-const CREST_ALIAS = {
-  Wolverhampton: 'Wolverhampton Wanderers', Osasuna: 'CA Osasuna', 'FC Bayern München': 'Bayern Munich', 'Olympique Lyonnais': 'Olympique Lyon',
-  '1. FC Union Berlin': '1.FC Union Berlin', 'TSG Hoffenheim': 'TSG 1899 Hoffenheim', 'RC Strasbourg': 'RC Strasbourg Alsace', '1. FSV Mainz 05': '1.FSV Mainz 05',
-  "Borussia M'gladbach": 'Borussia Mönchengladbach', Angers: 'Angers SCO', '1. FC Köln': '1.FC Köln', Mallorca: 'RCD Mallorca', 'VfL Bochum 1848': 'VfL Bochum',
-  Auxerre: 'AJ Auxerre', Spezia: 'Spezia Calcio', '1. FC Heidenheim': '1.FC Heidenheim 1846', Bordeaux: 'Girondins Bordeaux',
-  'Deportivo La Coruña': 'Deportivo A Coruña', 'SV 07 Elversberg': 'SV Elversberg',
-}
 
 export function Crest({ name, size = 28, className = '' }) {
   return <span className={`grid place-items-center shrink-0 rounded-full bg-primary ${className}`} style={{ width: size, height: size }}><SiteCrest name={CREST_ALIAS[name] || name} size={Math.round(size * 0.72)} /></span>
 }
 
-const NAV = [['/scout-lab', 'Discover', true], ['/scout-lab/similar', 'Similar players'], ['/scout-lab/types', 'Player types'], ['/scout-lab/explore', 'Stat explorer']]
+// Three sections. Players holds the three player tools, each at its original address.
+const PLAYER_TOOLS = [['/scout-lab/similar', 'Similar players'], ['/scout-lab/types', 'Player types'], ['/scout-lab/explore', 'Stat explorer']]
+const IN_PLAYERS = /^\/scout-lab\/(players|similar|types|explore)(\/|$)/
+const IN_TEAMS = /^\/scout-lab\/teams(\/|$)/
 
 export function LabChrome({ index }) {
   const navigate = useNavigate()
-  const tab = ({ isActive }) => `relative px-3 h-btn inline-flex items-center rounded-lg text-title font-semibold whitespace-nowrap transition-colors duration-fast ${FOCUS} ${isActive ? 'text-primary after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-brand-bright' : 'text-muted hover:text-primary'}`
+  const { pathname } = useLocation()
+  const [clubs, setClubs] = useState(null)
+  useEffect(() => { loadClubs().then(setClubs).catch(() => {}) }, [])
+  const section = IN_PLAYERS.test(pathname) ? 'players' : IN_TEAMS.test(pathname) ? 'teams' : 'discover'
+  const tab = active => `relative px-3 h-btn inline-flex items-center rounded-lg text-title font-semibold whitespace-nowrap transition-colors duration-fast ${FOCUS} ${active ? 'text-primary after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-brand-bright' : 'text-muted hover:text-primary'}`
+  const sub = ({ isActive }) => `px-2.5 h-btn-sm inline-flex items-center rounded-md text-caption font-semibold whitespace-nowrap transition-colors duration-fast ${FOCUS} ${isActive ? 'bg-brand-tint text-primary' : 'text-muted hover:text-primary'}`
   return (
+    <>
     <header className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 border-b border-border">
       <div className="flex items-center gap-2 text-[0.7rem] font-black tracking-[0.12em]">
         <Link to="/" className={`flex items-center gap-2 hover:opacity-80 transition-opacity rounded ${FOCUS}`}>
@@ -35,13 +40,20 @@ export function LabChrome({ index }) {
         <Link to="/scout-lab" className={`text-brand-bright rounded ${FOCUS}`}>SCOUT LAB</Link>
       </div>
       <nav aria-label="Scout Lab" className="order-3 lg:order-none w-full lg:w-auto flex items-center gap-1 -mx-3 lg:mx-0 overflow-x-auto">
-        {NAV.map(([to, label, end]) => <NavLink key={to} end={end} to={to} className={tab}>{label}</NavLink>)}
+        <Link to="/scout-lab" aria-current={section === 'discover' ? 'page' : undefined} className={tab(section === 'discover')}>Discover</Link>
+        <Link to="/scout-lab/similar" aria-current={section === 'players' ? 'true' : undefined} className={tab(section === 'players')}>Players</Link>
+        <Link to="/scout-lab/teams" aria-current={section === 'teams' ? 'true' : undefined} className={tab(section === 'teams')}>Teams</Link>
       </nav>
       <div className="ml-auto w-full sm:w-64">
-        {index ? <PlayerSearch players={index.people} placeholder="Find a player" compact onPick={p => navigate(playerPath(p))} />
+        {index ? <PlayerSearch players={index.people} clubs={clubs} placeholder="Find a player or club" compact
+          onPick={p => navigate(p.kind === 'club' ? teamPath(p, p.key) : playerPath(p))} />
           : <div className="h-btn rounded-lg border border-border bg-board" aria-hidden="true" />}
       </div>
     </header>
+    {section === 'players' && <nav aria-label="Player tools" className="flex items-center gap-1 py-2 border-b border-border overflow-x-auto">
+      {PLAYER_TOOLS.map(([to, label]) => <NavLink key={to} to={to} className={sub}>{label}</NavLink>)}
+    </nav>}
+    </>
   )
 }
 
@@ -108,16 +120,16 @@ export function Slider({ label, value, min, max, step, onChange, display, help }
 }
 
 /** Search footballers (one row each) or player-seasons (one row per season). */
-export function PlayerSearch({ players, onPick, placeholder = 'Search for a player', autoFocus, compact, seasons }) {
+export function PlayerSearch({ players, clubs, onPick, placeholder = 'Search for a player', autoFocus, compact, seasons }) {
   const [q, setQ] = useState(''), [active, setActive] = useState(0), [open, setOpen] = useState(false)
   const id = useId()
-  const hits = searchPlayers(players, q, seasons ? 10 : 8)
+  const hits = [...searchClubs(clubs, q), ...searchPlayers(players, q, seasons ? 10 : clubs ? 7 : 8)]
   const pick = p => { onPick(p); setQ(''); setOpen(false) }
   const show = open && q.trim() !== ''
   return (
     <div className="relative" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
       <input type="text" role="combobox" aria-expanded={show} aria-controls={`${id}-list`} aria-autocomplete="list" autoFocus={autoFocus}
-        aria-activedescendant={show && hits[active] ? `${id}-${active}` : undefined} aria-label="Search for a player"
+        aria-activedescendant={show && hits[active] ? `${id}-${active}` : undefined} aria-label={clubs ? 'Search for a player or club' : 'Search for a player'}
         placeholder={placeholder} value={q} autoComplete="off" spellCheck="false"
         onFocus={() => setOpen(true)} onChange={e => { setQ(e.target.value); setActive(0); setOpen(true) }}
         onKeyDown={e => {
@@ -130,14 +142,15 @@ export function PlayerSearch({ players, onPick, placeholder = 'Search for a play
       {show && (
         <ul id={`${id}-list`} role="listbox" className="lab-pop absolute z-dropdown inset-x-0 mt-2 max-h-96 overflow-auto rounded-xl border border-border-strong bg-surface p-1.5 shadow-float min-w-[18rem]">
           {hits.map((p, i) => (
-            <li key={p.id} id={`${id}-${i}`} role="option" aria-selected={i === active} onPointerDown={e => e.preventDefault()} onClick={() => pick(p)} onPointerEnter={() => setActive(i)}
+            <li key={`${p.kind ?? 'p'}${p.id}`} id={`${id}-${i}`} role="option" aria-selected={i === active} onPointerDown={e => e.preventDefault()} onClick={() => pick(p)} onPointerEnter={() => setActive(i)}
               className={`flex items-center gap-3 rounded-lg px-2.5 py-2 cursor-pointer ${i === active ? 'bg-brand-tint' : ''}`}>
               <Crest name={p.crest} size={24} />
               <span className="min-w-0 flex-1"><b className="block truncate text-title text-primary">{p.name}</b>
-                <span className="block truncate text-caption text-muted">{seasons ? `${p.season} · ${p.club} · ${num(p.min)} min` : `${p.club} · ${POS[p.pos].toLowerCase()} · ${p.seasons} season${p.seasons === 1 ? '' : 's'}`}</span></span>
+                <span className="block truncate text-caption text-muted">{p.kind === 'club' ? `Club · ${LEAGUES[p.league]} · ${p.seasons} season${p.seasons === 1 ? '' : 's'} (${p.first} to ${p.last})`
+                  : seasons ? `${p.season} · ${p.club} · ${num(p.min)} min` : `${p.club} · ${POS[p.pos].toLowerCase()} · ${p.seasons} season${p.seasons === 1 ? '' : 's'}`}</span></span>
             </li>
           ))}
-          {!hits.length && <li role="option" aria-selected="false" className="px-3 py-3 text-body text-muted">No outfield player matches “{q}”. We cover the Premier League from 2014/15 and La Liga, Serie A, the Bundesliga and Ligue 1 from 2020/21, for players with 600+ league minutes in a season.</li>}
+          {!hits.length && <li role="option" aria-selected="false" className="px-3 py-3 text-body text-muted">No {clubs ? 'club or ' : ''}outfield player matches “{q}”. We cover the Premier League from 2015/16 and La Liga, Serie A, the Bundesliga and Ligue 1 from 2020/21, for players with 600+ league minutes in a season.</li>}
         </ul>
       )}
     </div>

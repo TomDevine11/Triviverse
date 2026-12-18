@@ -92,4 +92,37 @@ export const LEARN = {
     short: 'How closely two stats rise and fall together, from −1 (one up, the other down) through 0 (no link) to 1 (move in step). A link isn’t a cause: both can follow a third thing, like position.',
     maths: 'Pearson’s r across the players shown.',
   },
+  teamMap: {
+    title: 'The team style map',
+    short: 'Every team-season has six style scores. The map squeezes those six into two directions, the two along which teams differ most, so teams that played alike land near each other.',
+    maths: 'Principal component analysis of the six dimension scores over every placed team-season. Axis words come from each component’s largest loadings.',
+  },
+  teamStyle: {
+    title: 'Team style, and the match score',
+    short: 'Eighteen team stats, each turned into “how far from that league’s average, that season”, grouped into six equal dimensions. Two teams match when the gaps between them are small. 100 is identical; 0 is no closer than two random team-seasons.',
+    maths: 'Weighted city-block distance over standard scores (within league-season, clipped at ±3); each dimension weighs one sixth. score = 100 × (1 − distance ÷ average distance between two random team-seasons on the same stats).',
+  },
+  teamStrength: {
+    title: 'Style and strength',
+    short: 'Style alone ignores how good a team was. Strength mode adds a seventh dimension (points per match, goal difference per match and share of the shots, each against the team’s own league) so the closest team is also similarly dominant.',
+    maths: 'The six style dimensions share 6/7 of the weight; the three strength measures share the remaining 1/7. Dominance is relative to the league, so it doesn’t say which league was stronger.',
+  },
+  teamLuck: {
+    title: 'Finishing and luck',
+    short: 'From 2022/23, goals are set against the provider’s expected goals. Before that there is no xG for every match, so we compare how often a team scored from its big chances and box shots with its league’s average.',
+    maths: 'Expected from big chances = big chances × (league goals ÷ league big chances), over the matches with big chances recorded. All goals count, including penalties.',
+  },
+  teamHalves: {
+    title: 'First half and second half',
+    short: 'The provider splits most team stats by half. Goals by half come from half-time scores in the Premier League, and elsewhere from the minute of each goal, but only in matches whose recorded goals add up to the final score.',
+  },
+  squadShare: {
+    title: 'Who carried the team',
+    short: 'Each player’s share of the team’s league total for a stat: minutes, shots, goals, key passes, dribbles, tackles plus interceptions, or touches. Summed from the players’ own match stats.',
+  },
+  setPieces: {
+    title: 'Set-piece reliance',
+    short: 'The share of a team’s non-penalty shots that came from corners, free kicks, throw-ins and other set plays. It is kept out of the six style dimensions and shown on its own.',
+    maths: 'Only for seasons where every match’s shots are recorded (at least 90% of matches).',
+  },
 }

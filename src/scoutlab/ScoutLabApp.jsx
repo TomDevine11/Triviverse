@@ -10,6 +10,9 @@ import Player from './views/Player'
 import Similarity from './views/Similarity'
 import Archetypes from './views/Archetypes'
 import Explore from './views/Explore'
+import Teams from './views/Teams'
+import Team from './views/Team'
+import TeamCompare from './views/TeamCompare'
 import './scoutlab.css'
 
 // Triviverse Scout Lab: its own section under /scout-lab with its own data, engine and
@@ -54,6 +57,9 @@ export default function ScoutLabApp() {
             <Route path="similar" element={wait(<Similarity data={index} />)} />
             <Route path="types" element={wait(<Archetypes data={index} />)} />
             <Route path="explore" element={wait(<Explore data={index} />)} />
+            <Route path="teams" element={<Teams />} />
+            <Route path="teams/compare" element={<TeamCompare />} />
+            <Route path="teams/:tid" element={<Team />} />
             <Route path="similarity" element={<Navigate to={`/scout-lab/similar${search}`} replace />} />
             <Route path="archetypes" element={<Navigate to={`/scout-lab/types${search}`} replace />} />
             <Route path="*" element={<Navigate to="/scout-lab" replace />} />

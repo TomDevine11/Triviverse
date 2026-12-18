@@ -6,7 +6,7 @@
 //   /s/*, /c/*      share pages (OG tags + redirect)    → og.js
 //   /og/g.png etc.  share images                        → og.js
 //   /me, /leagues…, /world, /geography/leagues…, /geography/basecamp, /geography/world,
-//   /scout-lab/players/*   app-only routes (not prerendered) → the SPA shell
+//   /scout-lab/players/*, /scout-lab/teams/<id>   app-only routes (not prerendered) → the SPA shell
 //   /scout-lab/similarity, /scout-lab/archetypes   old Scout Lab paths → 301
 //
 // Local: `npm run dev:social` (vite on :5173 proxying to `wrangler dev` on :8787).
@@ -17,7 +17,7 @@ import { handleOg, handleShare, handleShortLink } from './og.js'
 
 // App routes that exist only client-side. They are noindex app screens, so
 // they get a bare SPA shell rather than a prerendered page.
-const APP_ROUTE = /^\/(me|leagues|world|geography\/leagues|geography\/basecamp|geography\/world|scout-lab\/players)(\/.*)?$/
+const APP_ROUTE = /^\/(me|leagues|world|geography\/leagues|geography\/basecamp|geography\/world|scout-lab\/players|scout-lab\/teams\/(?!compare\/?$)[^/]+)(\/.*)?$/
 
 // Scout Lab pages renamed in December 2026. Query strings (shared experiments) carry over.
 const MOVED = { '/scout-lab/similarity': '/scout-lab/similar', '/scout-lab/archetypes': '/scout-lab/types' }
