@@ -5,8 +5,9 @@
 //   /api/*          social API (D1)                     → api.js
 //   /s/*, /c/*      share pages (OG tags + redirect)    → og.js
 //   /og/g.png etc.  share images                        → og.js
-//   /me, /leagues…, /world, /geography/leagues…, /geography/basecamp, /geography/world
-//                   app-only routes (not prerendered) → the SPA shell
+//   /me, /leagues…, /world, /geography/leagues…, /geography/basecamp, /geography/world,
+//   /scout-lab/players/*   app-only routes (not prerendered) → the SPA shell
+//   /scout-lab/similarity, /scout-lab/archetypes   old Scout Lab paths → 301
 //
 // Local: `npm run dev:social` (vite on :5173 proxying to `wrangler dev` on :8787).
 
@@ -16,7 +17,10 @@ import { handleOg, handleShare, handleShortLink } from './og.js'
 
 // App routes that exist only client-side. They are noindex app screens, so
 // they get a bare SPA shell rather than a prerendered page.
-const APP_ROUTE = /^\/(me|leagues|world|geography\/leagues|geography\/basecamp|geography\/world)(\/.*)?$/
+const APP_ROUTE = /^\/(me|leagues|world|geography\/leagues|geography\/basecamp|geography\/world|scout-lab\/players)(\/.*)?$/
+
+// Scout Lab pages renamed in December 2026. Query strings (shared experiments) carry over.
+const MOVED = { '/scout-lab/similarity': '/scout-lab/similar', '/scout-lab/archetypes': '/scout-lab/types' }
 
 async function lookupLeague(env, code) {
   if (!env.DB) return null
@@ -34,6 +38,8 @@ export default {
     if (p.startsWith('/og/') && p.endsWith('.png') && (p.startsWith('/og/g') || p.startsWith('/og/d') || p.startsWith('/og/l/'))) {
       return handleOg(request, env, ctx, (c) => lookupLeague(env, c))
     }
+    const moved = MOVED[p.replace(/\/$/, '')]
+    if (moved) return Response.redirect(new URL(moved + url.search, url), 301)
     if (APP_ROUTE.test(p)) {
       const shell = await env.ASSETS.fetch(new Request(new URL('/app-shell', url), request))
       if (shell.ok) {
