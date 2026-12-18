@@ -125,4 +125,40 @@ export const LEARN = {
     short: 'The share of a team’s non-penalty shots that came from corners, free kicks, throw-ins and other set plays. It is kept out of the six style dimensions and shown on its own.',
     maths: 'Only for seasons where every match’s shots are recorded (at least 90% of matches).',
   },
+  roles: {
+    title: 'Roles',
+    short: 'Thirteen roles, each a pattern in the numbers: a stopper centre-back clears, heads and contests; a deep-lying playmaker sees lots of the ball and passes it. Each player is scored on the roles open to his position, against his own position group in his own league-season. The best fit is his role; a close second is shown too.',
+    maths: 'Role fit = the mean of the role’s listed standard scores (signed), within position group and league-season, plus heatmap width and height where a heatmap exists. Clear: the best role leads the next by 0.5+; likely: 0.25+; otherwise mixed. One step less sure under 900 minutes or without a heatmap for a wide role.',
+  },
+  replaceScore: {
+    title: 'How candidates are ranked',
+    short: 'Five scores out of 100, each shown: role and style (his role mix and whole profile against the target’s), performance in the role, age against your band, estimated value against your budget, and how alike his team played to yours. The overall is their weighted average, with your weights; a score with no data drops out instead of counting as zero.',
+    maths: 'Role and style = mean of role-mix similarity and 23-stat profile similarity (100 = identical, 0 = no closer than a random pair). Performance = mean percentile among the role’s regulars on its key numbers. Age = 100 inside the band, 20 less per year outside. Affordability = 100 up to a quarter of the budget, falling to 40 at the budget; with no budget, against the target’s value on a log scale. Context = Team Lab style similarity.',
+  },
+  marketValue: {
+    title: 'Estimated market value',
+    short: 'The data provider’s estimate of what a player is worth, downloaded on 18 December 2026. It is an estimate, not a price: transfer fees are reported separately and never mixed with it.',
+  },
+  destination: {
+    title: 'Your club',
+    short: 'Choose a club and team context compares each candidate’s team with how your club plays this season. Where your club is well above its league on a style dimension, each candidate shows how he does on the stats that style leans on.',
+  },
+  younger: {
+    title: 'The younger version',
+    short: 'Today’s players at about the same age as the star in the season you picked, compared on the same 23 standardised statistics. Nothing from later in the star’s career is used.',
+    maths: 'Age is age on 1 September of each season. Similarity is the same as Similar players (100 = identical, 0 = no closer than a random pair).',
+  },
+  marketModel: {
+    title: 'Typical value for the output',
+    short: 'A model learns how estimated values usually relate to performance in role, share of minutes, age, league, role, years left on the contract and team strength. Each player’s typical value is predicted without his own value in the training data. The gap is his estimate divided by that typical value.',
+    maths: 'Ordinary least squares on log(value), five-fold cross-validated with folds fixed by player id.',
+  },
+  squadAudit: {
+    title: 'What the audit can and can’t say',
+    short: 'It compares the squad with other top-five squads and the players with others in their role. It can show that a position is thin or that a first choice’s numbers are low. It can’t see injuries, instructions, form, character or the manager’s plans, so every finding is a question to look into, not a verdict.',
+  },
+  identity: {
+    title: 'Matching two data sources',
+    short: 'Stats come from TheStatsAPI and transfers from Transfermarkt. Players are matched on name, clubs and seasons in common, nationality and date of birth. Unclear cases are left unlinked rather than guessed.',
+  },
 }

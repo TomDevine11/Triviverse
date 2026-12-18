@@ -51,6 +51,48 @@ export const LAB_ROUTES = [
     description: 'Put any two top-five team-seasons side by side: style fingerprints, every stat with its league percentile, and a separate strip for how good each team was.',
     body: ['Style and level are kept apart, so two teams can play the same way at very different levels.'],
   },
+  {
+    path: '/scout-lab/recruitment', name: 'Recruitment Lab',
+    title: 'Recruitment Lab: replacements, younger versions and squad needs | Triviverse Scout Lab',
+    h1: 'Recruitment Lab',
+    description: 'Find replacements for any player, today’s younger versions of a star, players whose output outstrips their estimated value, and the gaps in any top-five squad.',
+    body: ['Every player in a current top-five squad with his role, performance in that role, age, estimated market value and contract, linked to his career and transfers.'],
+  },
+  {
+    path: '/scout-lab/recruitment/replace', name: 'Find a replacement',
+    title: 'Find a replacement for any footballer | Triviverse Scout Lab',
+    h1: 'Find a replacement',
+    description: 'Pick a player and get current top-five players who do the same job, ranked on role, performance, age, estimated value and team context, weighted your way.',
+    body: ['Candidates are judged on five separate components, each shown, so you can see why a player ranks where he does.'],
+  },
+  {
+    path: '/scout-lab/recruitment/younger', name: 'Find the younger version',
+    title: 'Who is the next Rodri? Find the younger version | Triviverse Scout Lab',
+    h1: 'Find the younger version',
+    description: 'Compare today’s young players with an established star at the same age, and see what happened to earlier players who looked like him.',
+    body: ['Players are compared at the same age, never with the star’s peak years.'],
+  },
+  {
+    path: '/scout-lab/recruitment/market', name: 'Market opportunities',
+    title: 'Football market opportunities: output against estimated value | Triviverse Scout Lab',
+    h1: 'Market opportunities',
+    description: 'Players whose estimated market value is well below or above what their output, age, league, role and contract usually carry.',
+    body: ['A cross-validated model sets each player’s estimated value against players with similar output. Big gaps are worth a second look, not a verdict.'],
+  },
+  {
+    path: '/scout-lab/recruitment/squad', name: 'Squad audit',
+    title: 'Squad audit for every top-five club | Triviverse Scout Lab',
+    h1: 'Squad audit',
+    description: 'Thin positions, weak links in the numbers, reliance on one player and possible style mismatches for every current top-five club.',
+    body: ['Each finding says what kind of problem it is and shows the numbers behind it.'],
+  },
+  {
+    path: '/scout-lab/recruitment/shortlist', name: 'Shortlist',
+    title: 'Your shortlist | Triviverse Scout Lab',
+    h1: 'Shortlist',
+    description: 'The players you’ve saved from the recruitment tools, with why, kept in your browser.',
+    body: ['Saved in this browser only.'],
+  },
 ]
 
 export const labRoute = path => LAB_ROUTES.find(r => r.path === path) || (path.startsWith('/scout-lab/players/')

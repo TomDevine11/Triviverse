@@ -20,13 +20,16 @@ export function Crest({ name, size = 28, className = '' }) {
 const PLAYER_TOOLS = [['/scout-lab/similar', 'Similar players'], ['/scout-lab/types', 'Player types'], ['/scout-lab/explore', 'Stat explorer']]
 const IN_PLAYERS = /^\/scout-lab\/(players|similar|types|explore)(\/|$)/
 const IN_TEAMS = /^\/scout-lab\/teams(\/|$)/
+const IN_RECRUIT = /^\/scout-lab\/recruitment(\/|$)/
+const RECRUIT_TOOLS = [['/scout-lab/recruitment', 'Overview', true], ['/scout-lab/recruitment/replace', 'Replacements'], ['/scout-lab/recruitment/younger', 'Younger versions'],
+  ['/scout-lab/recruitment/market', 'Market'], ['/scout-lab/recruitment/squad', 'Squad audit'], ['/scout-lab/recruitment/shortlist', 'Shortlist']]
 
 export function LabChrome({ index }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [clubs, setClubs] = useState(null)
   useEffect(() => { loadClubs().then(setClubs).catch(() => {}) }, [])
-  const section = IN_PLAYERS.test(pathname) ? 'players' : IN_TEAMS.test(pathname) ? 'teams' : 'discover'
+  const section = IN_PLAYERS.test(pathname) ? 'players' : IN_TEAMS.test(pathname) ? 'teams' : IN_RECRUIT.test(pathname) ? 'recruit' : 'discover'
   const tab = active => `relative px-3 h-btn inline-flex items-center rounded-lg text-title font-semibold whitespace-nowrap transition-colors duration-fast ${FOCUS} ${active ? 'text-primary after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-brand-bright' : 'text-muted hover:text-primary'}`
   const sub = ({ isActive }) => `px-2.5 h-btn-sm inline-flex items-center rounded-md text-caption font-semibold whitespace-nowrap transition-colors duration-fast ${FOCUS} ${isActive ? 'bg-brand-tint text-primary' : 'text-muted hover:text-primary'}`
   return (
@@ -43,6 +46,7 @@ export function LabChrome({ index }) {
         <Link to="/scout-lab" aria-current={section === 'discover' ? 'page' : undefined} className={tab(section === 'discover')}>Discover</Link>
         <Link to="/scout-lab/similar" aria-current={section === 'players' ? 'true' : undefined} className={tab(section === 'players')}>Players</Link>
         <Link to="/scout-lab/teams" aria-current={section === 'teams' ? 'true' : undefined} className={tab(section === 'teams')}>Teams</Link>
+        <Link to="/scout-lab/recruitment" aria-current={section === 'recruit' ? 'true' : undefined} className={tab(section === 'recruit')}>Recruitment</Link>
       </nav>
       <div className="ml-auto w-full sm:w-64">
         {index ? <PlayerSearch players={index.people} clubs={clubs} placeholder="Find a player or club" compact
@@ -52,6 +56,9 @@ export function LabChrome({ index }) {
     </header>
     {section === 'players' && <nav aria-label="Player tools" className="flex items-center gap-1 py-2 border-b border-border overflow-x-auto">
       {PLAYER_TOOLS.map(([to, label]) => <NavLink key={to} to={to} className={sub}>{label}</NavLink>)}
+    </nav>}
+    {section === 'recruit' && <nav aria-label="Recruitment tools" className="flex items-center gap-1 py-2 border-b border-border overflow-x-auto">
+      {RECRUIT_TOOLS.map(([to, label, end]) => <NavLink key={to} to={to} end={end} className={sub}>{label}</NavLink>)}
     </nav>}
     </>
   )

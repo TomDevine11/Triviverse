@@ -13,6 +13,12 @@ import Explore from './views/Explore'
 import Teams from './views/Teams'
 import Team from './views/Team'
 import TeamCompare from './views/TeamCompare'
+import RecruitHub from './views/RecruitHub'
+import Replace from './views/Replace'
+import Younger from './views/Younger'
+import Market from './views/Market'
+import Squad from './views/Squad'
+import Shortlist from './views/Shortlist'
 import './scoutlab.css'
 
 // Triviverse Scout Lab: its own section under /scout-lab with its own data, engine and
@@ -60,6 +66,12 @@ export default function ScoutLabApp() {
             <Route path="teams" element={<Teams />} />
             <Route path="teams/compare" element={<TeamCompare />} />
             <Route path="teams/:tid" element={<Team />} />
+            <Route path="recruitment" element={<RecruitHub />} />
+            <Route path="recruitment/replace" element={<Replace />} />
+            <Route path="recruitment/younger" element={<Younger />} />
+            <Route path="recruitment/market" element={<Market />} />
+            <Route path="recruitment/squad" element={<Squad />} />
+            <Route path="recruitment/shortlist" element={<Shortlist />} />
             <Route path="similarity" element={<Navigate to={`/scout-lab/similar${search}`} replace />} />
             <Route path="archetypes" element={<Navigate to={`/scout-lab/types${search}`} replace />} />
             <Route path="*" element={<Navigate to="/scout-lab" replace />} />

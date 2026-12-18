@@ -10,6 +10,7 @@ import Fingerprint from '../charts/Fingerprint'
 import CareerChart from '../charts/CareerChart'
 import ShotMap from '../charts/ShotMap'
 import Heatmap from '../charts/Heatmap'
+import PlayerRecruit from './PlayerRecruit'
 
 const CAREER = [['dim:shooting', 'Shooting'], ['dim:creating', 'Creating'], ['dim:passing', 'Passing'], ['dim:carrying', 'On the ball'], ['dim:defending', 'Defending'],
   ['goals', 'Goals'], ['key_passes', 'Key passes'], ['dribbles', 'Dribbles'], ['passes', 'Passes'], ['tackles', 'Tackles'], ['x:xg', 'xG']]
@@ -105,6 +106,8 @@ function Profile({ player, index, sp, setSp }) {
           {inIndex ? <Matches subject={inIndex} index={index} /> : <p className="py-10 text-body text-muted">Matching needs {index.showMinutes}+ minutes in the season.</p>}
         </section>
       </div>
+
+      <PlayerRecruit rid={rid} pid={player.id} name={player.name} />
 
       <StatTable s={s} metrics={metrics} extras={extras} dims={dims} />
 

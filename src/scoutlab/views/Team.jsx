@@ -6,6 +6,7 @@ import { FOCUS, buttonQuiet } from '../kit'
 import { GROUPS, LEAGUE_COLOR } from '../palette'
 import { Crest, Explain, Eyebrow, Segmented } from '../ui'
 import { Wait } from './Teams'
+import { hasSquad, squadPath } from '../recruit'
 import Fingerprint from '../charts/Fingerprint'
 import CareerChart from '../charts/CareerChart'
 import ShotMap from '../charts/ShotMap'
@@ -62,6 +63,7 @@ function Profile({ data, club, list }) {
             {r.awarded && <p className="mt-1 text-caption text-warn">One result was changed after the match ({r.awarded}); the record is the official table, the stats are from the match as played.</p>}
             {r.ded > 0 && <p className="mt-1 text-caption text-warn">The final table includes a {r.ded}-point deduction; positions during the season are from results alone.</p>}
           </div>
+          {hasSquad(r.tid) && <Link to={squadPath(r.tid)} className={buttonQuiet}>Audit the current squad</Link>}
         </div>
         <div className="mt-5">
           <div className="pb-2 text-caption font-semibold text-muted">Season</div>
