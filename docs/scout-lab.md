@@ -148,3 +148,50 @@ team.halves, team.style, team.similar, recruit.sign. Tests: `test/scoutlab-ask.t
 ## Known data caveats
 
 Positions come from the provider (some are odd, e.g. Sabitzer as a defender). Ball recoveries are mostly missing outside the PL. Managers on old matches are unreliable, so none are shown.
+
+## Content Studio (`/scout-lab/studio`, `src/scoutlab/studio/`)
+
+Turns a Scout Lab finding into a TikTok/Reels video (1080×1920), a YouTube video (1920×1080) or an
+Instagram carousel (1080×1350 PNG slides). Everything runs in the browser: no server, no AI
+service, nothing uploaded.
+
+**Flow.** A page's *Create content* button (`CreateContent.jsx`) links to the Studio with a plan
+of ids and seasons (`context.js` → `plans.*`), or a question. The Studio runs the same Ask
+analysis (`ask/intents.js` `execute`), so content is built from exactly what the page shows.
+`storyboard.js` turns the report into a concept (title, hook, description, CTA) and scenes:
+Hook → Context → Method → Discovery → Evidence ×2 → Interpretation → Conclusion. It is
+deterministic and only rearranges and shortens report text (`brief` keeps whole sentences);
+every number on screen comes from the report. Each scene is tagged measured / derived /
+modelled / interpretation. Templates: Player breakdown, Player comparison, Team identity,
+Recruitment discovery, Data story (`TEMPLATES`, chosen by intent).
+
+**Entry points:** player profile, team profile, team comparison, similarity (closest matches,
+and the head to head), find a replacement, squad audit (who to sign), market, every Ask report
+(header) and every report chart (*Make a video of this*, which leads the evidence with that chart).
+
+**Rendering.** One canvas renderer for everything: `render.js` `drawFrame(g, sb, format, t)` is a
+pure function of time, so the preview, PNG slides and the MP4 are identical. Painters in
+`draw.js` (bars, dumbbell, radar, strips, line, scatter, map, pitch, list, card, steps, bigstat,
+outro) animate as count-ups, growing bars, line draws, progressive dots and camera zooms.
+`visuals.js` converts report chart specs to scene visuals. `formats.js` holds sizes and safe
+areas (Reels keeps clear of TikTok/Instagram's top tabs, right-hand buttons and bottom caption).
+
+**Export.** `exporter.js`: MP4 via WebCodecs `VideoEncoder` (H.264, 30 fps, keyframe every 2 s,
+~9 Mbps) and `mp4-muxer` (MIT, ~40 KB, loaded only on export). Audio: user recordings (full
+track, or a clip per scene that moves with its scene) mixed in an `OfflineAudioContext` and
+encoded to AAC (Opus fallback). PNG via `canvas.toBlob`; the carousel ZIP is a stored ZIP
+written in `zip.js` (no dependency). Considered and rejected: Remotion (company licence and
+server rendering), ffmpeg.wasm (GPL builds, ~30 MB), mediabunny (MPL, larger).
+
+**Narration.** Captions carry the narration, so videos work silent. Recorded audio is optional.
+Browser speech synthesis is preview-only and never exported (it can't be captured reliably).
+A TTS provider could be added later by producing an `AudioBuffer` per scene and passing it as
+a scene clip: the mixer already handles that.
+
+**Edits** (`edit.js`, pure functions) are kept in `localStorage` per context
+(`scoutlab.studio.v1:*`); *Reset to generated* discards them.
+
+**Limits.** MP4 export needs WebCodecs (current Chrome, Edge, Safari 17+, Firefox 130+); where
+missing, slides still work. A ~50 s video renders in about 7–15 s on a laptop, longer on phones.
+No automated voiceover in exports. No photos or club badges are drawn (none are licensed for
+this use). Tests: `test/scoutlab-studio.test.js`, `e2e/scout-lab-studio.spec.js`.

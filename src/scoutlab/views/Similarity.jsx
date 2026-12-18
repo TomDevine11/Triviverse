@@ -10,6 +10,8 @@ import Compare from './Compare'
 import EmbeddingMap from '../viz/EmbeddingMap'
 import { Figure } from '../viz/Figure'
 import { popEntry } from '../ask/common'
+import CreateContent from '../studio/CreateContent'
+import { plans } from '../studio/context'
 
 const STARTERS = ['Florian Wirtz', 'Lamine Yamal', 'Rodri', 'Erling Haaland', 'Virgil van Dijk', 'Bukayo Saka', 'Declan Rice', 'Pedri']
 const ERAS = [{ value: 'ALL', label: 'Any' }, { value: 'OLD', label: '2014–20' }, { value: 'NEW', label: '2020–' }, { value: 'SAME', label: 'Same' }]
@@ -128,6 +130,10 @@ export default function Similarity({ data }) {
         </div>
         <div>
           <PlayerSearch players={data.players} onPick={pickSubject} placeholder="Choose a player and season" seasons />
+          <div className="mt-3 flex flex-wrap gap-2">
+            <CreateContent size="sm" plan={plans.similar(exp.subject, exp.subject.season)} label="Create content: closest matches" />
+            {chosen && <CreateContent size="sm" plan={plans.compare(exp.subject, chosen.player)} label={`Create content: v ${surname(chosen.player.name)}`} />}
+          </div>
           <div className="mt-2 flex flex-wrap gap-x-1 -ml-2">
             {STARTERS.map(n => latest(data, n)).filter(p => p && p.id !== exp.subject.id).map(p => (
               <button key={p.id} type="button" onClick={() => pickSubject(p)} className={`h-btn-sm px-2 rounded-md text-caption font-semibold text-brand-bright hover:text-primary transition-colors ${FOCUS}`}>{surname(p.name)}</button>

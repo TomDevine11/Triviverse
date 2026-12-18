@@ -97,6 +97,8 @@ describe('choosing the analysis', () => {
     ['best dribblers in Serie A this season', 'players.rank'],
     ['Which young players have improved the most?', 'players.improved'],
     ['Who is the most unusual player in the Premier League?', 'players.outlier'],
+    ['Give me a breakdown of Bukayo Saka', 'player.profile'],
+    ['Compare Arsenal and Liverpool', 'team.compare'],
   ]
   for (const [q, intent] of cases) it(`${intent}: ${q}`, () => expect(intentOf(q)).toBe(intent))
   it('is not tied to exact phrasing', () => {
@@ -195,6 +197,20 @@ describe('the six specified questions, end to end', () => {
     expect(tbl.rows.length).toBeGreaterThanOrEqual(5)
     for (const row of tbl.rows) expect(row.name).toBeTruthy()
     expect(r.assumptions.join(' ')).toMatch(/peak|age/i)
+  }, 30000)
+})
+
+describe('player breakdown and team comparison', () => {
+  it('breaks a player down from his own season numbers', async () => {
+    const r = await report('Saka strengths 2024/25')
+    wellFormed(r)
+    expect(r.headline).toMatch(/Saka, 2024\/25/)
+    expect(r.blocks.find(b => b.kind === 'findings').items[0]).toMatch(/percentile/)
+  }, 30000)
+  it('compares two teams', async () => {
+    const r = await report('Compare Arsenal and Liverpool 2024/25')
+    wellFormed(r)
+    expect(r.blocks.some(b => b.chart?.type === 'fingerprint')).toBe(true)
   }, 30000)
 })
 

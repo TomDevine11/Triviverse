@@ -6,6 +6,8 @@ import { COMPONENTS, DEFAULT_WEIGHTS, LEAGUE_LIST, STAGES, currentTeam, idConfTe
 import { FOCUS, buttonQuiet } from '../kit'
 import { Crest, Explain, Segmented, Slider } from '../ui'
 import { Bar, Head, MarketLine, RecruitWait, RoleTag, SeasonPicker, ShortlistButton, Subject } from './RecruitKit'
+import CreateContent from '../studio/CreateContent'
+import { plans } from '../studio/context'
 
 const BUDGETS = [null, 5e6, 10e6, 20e6, 30e6, 50e6, 75e6, 100e6, 150e6]
 const AGES = Array.from({ length: 24 }, (_, i) => 16 + i)
@@ -42,6 +44,7 @@ function Finder({ data, teams }) {
         </div>
       )}
       {target && target.role == null && <p className="pt-6 text-body-lg text-secondary">We can’t place {target.name} in {target.season} in a role: too few minutes or stats. Pick another season.</p>}
+      {target && target.role != null && <div className="pt-5"><CreateContent plan={plans.similar(target, target.season)} label={`Create content: who plays like ${target.name}`} /></div>}
       {target && target.role != null && <Results key={target.id} data={data} teams={teams} target={target} dest={dest} sp={sp} set={set} />}
     </>
   )

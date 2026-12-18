@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import SiteFooter from '../components/SiteFooter'
 import { loadHome, loadIndex } from './lab'
@@ -21,6 +21,9 @@ import Squad from './views/Squad'
 import Shortlist from './views/Shortlist'
 import Ask from './ask/Ask'
 import './scoutlab.css'
+
+// The Studio (canvas renderer, editor, exporters) loads only when it is opened.
+const Studio = lazy(() => import('./studio/Studio'))
 
 // Triviverse Scout Lab: its own section under /scout-lab with its own data, engine and
 // copy. Shares the design tokens, brand mark, crests and footer with the rest of the site.
@@ -68,6 +71,7 @@ export default function ScoutLabApp() {
             <Route path="teams/compare" element={<TeamCompare />} />
             <Route path="teams/:tid" element={<Team />} />
             <Route path="ask" element={<Ask />} />
+            <Route path="studio" element={<Suspense fallback={<div className="py-24 text-center text-body-lg text-muted" role="status">Opening the Studio…</div>}><Studio /></Suspense>} />
             <Route path="recruitment" element={<RecruitHub />} />
             <Route path="recruitment/replace" element={<Replace />} />
             <Route path="recruitment/younger" element={<Younger />} />

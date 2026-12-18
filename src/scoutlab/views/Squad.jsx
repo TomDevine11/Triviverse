@@ -6,6 +6,8 @@ import { finishText, teamPath } from '../teams'
 import { FOCUS, buttonQuiet } from '../kit'
 import { Crest, Explain } from '../ui'
 import { Head, RecruitWait, RoleTag } from './RecruitKit'
+import CreateContent from '../studio/CreateContent'
+import { plans } from '../studio/context'
 
 const KIND = {
   depth: { label: 'Squad depth', tone: 'Depth' },
@@ -49,6 +51,7 @@ function Audit({ data, teams }) {
       </select>
       {club && squad === null && <p className="pt-6 text-body text-muted" role="status">Loading the squad…</p>}
       {club && squad === false && <p className="pt-6 text-body-lg text-secondary">We don’t have a current squad list for {club.name}.</p>}
+      {club && squad && <div className="pt-5"><CreateContent plan={plans.sign(club.tid)} label={`Create content: who ${club.name} should sign`} /></div>}
       {club && squad && <Report data={data} teams={teams} club={club} squad={squad} />}
     </>
   )

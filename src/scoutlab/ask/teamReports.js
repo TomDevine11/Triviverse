@@ -383,3 +383,41 @@ export async function teamLuckReport(p, { teams }) {
   }
 }
 
+
+/** Two team-seasons side by side: results, style fingerprint and the biggest style gaps. */
+export async function teamCompareReport(p, { teams, loaders }) {
+  const [ta, tb] = p.tids
+  const A = pickTeamRow(teams, ta, { season: p.seasons?.[0] }).row, B = pickTeamRow(teams, tb, { season: p.seasons?.[1] ?? p.seasons?.[0] }).row
+  if (!A || !B) return null
+  const [cA, cB] = await Promise.all([loaders.club(A.tid), loaders.club(B.tid)])
+  const sA = cA?.seasons.find(s => s.id === A.id), sB = cB?.seasons.find(s => s.id === B.id)
+  const dA = teamDims(A.z, teams.metrics, teams.dims), dB = teamDims(B.z, teams.metrics, teams.dims)
+  const gaps = teams.dims.map((d, k) => ({ d, g: (dA[k] ?? 0) - (dB[k] ?? 0) })).sort((x, y) => Math.abs(y.g) - Math.abs(x.g))
+  const rows = sA && sB ? teams.metrics.map((m, k) => ({ key: m.key, label: m.label, before: sB.pct[k], after: sA.pct[k], better: null })).filter(r => r.before != null && r.after != null).sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before)).slice(0, 8) : []
+  const sim = teamSim(teams, A, B)
+  return {
+    eyebrow: 'Team comparison',
+    headline: `${label(A)} and ${label(B)}: the biggest difference is ${gaps[0].d.label.toLowerCase()}`,
+    dek: `${label(A)} (${finishText(A, ordinal)}, ${A.ppm.toFixed(2)} points a match) against ${label(B)} (${finishText(B, ordinal)}, ${B.ppm.toFixed(2)}). Style scores are relative to each team’s own league and season.`,
+    assumptions: [],
+    confidence: { level: 'medium', text: 'Style scores describe what each team did with and without the ball, measured against its own league that season.' },
+    blocks: [
+      block.stats([{ label: 'Style similarity', value: sim == null ? 'n/a' : Math.round(sim), note: 'out of 100' }, { label: `${A.name} pts/match`, value: A.ppm.toFixed(2) }, { label: `${B.name} pts/match`, value: B.ppm.toFixed(2) }, { label: 'Goals for, per match', value: `${(A.gf / A.p).toFixed(2)} v ${(B.gf / B.p).toFixed(2)}` }]),
+      block.findings(gaps.slice(0, 3).map(x => `${x.d.label}: ${x.g > 0 ? A.name : B.name} higher (${Math.abs(x.g).toFixed(1)} sd apart). ${x.d.blurb}.`)),
+      block.figure({ type: 'fingerprint', dims: teams.dims, a: dA, b: dB, names: [label(A), label(B)] }, {
+        eyebrow: 'Fingerprints', title: 'Two styles, one chart', subtitle: `Purple: ${label(A)}. Amber: ${label(B)}. Dashed ring: league average.`,
+        explain: { measure: 'Each spoke averages the team’s standard scores on that dimension’s style metrics, within its own league-season.', limits: 'Style, not quality.' },
+      }),
+      rows.length && block.figure({ type: 'dumbbell', rows, names: [label(B), label(A)], domain: [0, 100], fmt: 'n0', axisLabel: 'percentile in league' }, {
+        eyebrow: 'Biggest gaps', title: 'Where they differ most', subtitle: `League percentile. Grey: ${label(B)}. Purple: ${label(A)}.`,
+        explain: { measure: 'Team Lab style metrics as percentiles within each team’s own league-season.', limits: 'Percentiles depend on the rest of each league.' },
+      }),
+    ].filter(Boolean),
+    method: ['Team Lab style metrics, as standard scores and percentiles within each league-season.'],
+    limits: ['League matches only.'],
+    related: [`Which teams play most like ${label(A)}?`, `How do ${B.name} play?`],
+    links: [{ label: 'Open the side-by-side comparison', to: teamComparePath(A.id, B.id) }],
+    controls: [],
+    source: SOURCE,
+  }
+}

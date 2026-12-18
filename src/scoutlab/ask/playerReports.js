@@ -185,7 +185,7 @@ export async function atAgeReport(p, { index }) {
 
 export async function compareReport(p, { index }) {
   const [pa, pb] = p.pids
-  const A = pickRow(index, pa, { season: p.season }).row, B = pickRow(index, pb, { season: p.season }).row
+  const A = pickRow(index, pa, { season: p.seasons?.[0] ?? p.season }).row, B = pickRow(index, pb, { season: p.seasons?.[1] ?? p.season }).row
   if (!A || !B) return null
   const w = metricWeights(index.metrics)
   const d = cityBlock(A.z, B.z, w)
@@ -195,7 +195,7 @@ export async function compareReport(p, { index }) {
   const dimsA = dimScores(A.z, index.metrics, index.dims), dimsB = dimScores(B.z, index.metrics, index.dims)
   const leads = index.dims.map((dm, k) => ({ dm, gap: (dimsA[k] ?? 0) - (dimsB[k] ?? 0) })).sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap))
   const keys = [...new Set([...standout(index, A, 5).map(x => x.k), ...standout(index, B, 5).map(x => x.k), ...different.map(x => x.i)])].slice(0, 12)
-  const assumptions = [p.season ? null : `Used each player’s latest complete season with ${index.refMinutes}+ minutes: ${A.name} ${seasonTag(A)}, ${B.name} ${seasonTag(B)}.`].filter(Boolean)
+  const assumptions = [p.season || p.seasons ? null : `Used each player’s latest complete season with ${index.refMinutes}+ minutes: ${A.name} ${seasonTag(A)}, ${B.name} ${seasonTag(B)}.`].filter(Boolean)
   return {
     eyebrow: 'Head to head',
     headline: `${surname(A.name)} and ${surname(B.name)}: ${score >= index.twin.self * 0.75 ? 'closely alike' : score >= 25 ? 'related profiles' : 'different players'}`,
@@ -433,3 +433,65 @@ export async function improvedReport(p, { index, recruit }) {
   }
 }
 
+
+/** One player's statistical identity in one season: strengths, shape, output, shots. */
+export async function profileReport(p, { index, loaders }) {
+  const { row: R, exact } = pickRow(index, p.pid, { season: p.season })
+  if (!R) return null
+  const shard = await (loaders.player || loadPlayer)(R.pid)
+  const S = shard?.seasons.find(s => s.key === R.skey) || null
+  const pop = index.players.filter(r => r.skey === R.skey && r.min >= index.refMinutes)
+  const popText = `${LEAGUE_SHORT[R.league]} ${R.season} regulars (${pop.length}, ${index.refMinutes}+ minutes)`
+  const { dims, pct } = dimPercentiles(index, pop.length >= 20 ? pop : index.players.filter(r => r.season === R.season && r.min >= index.refMinutes))
+  const dimPct = pct(R.z), dimZ = dimScores(R.z, index.metrics, dims)
+  // A strength is a stat where he is far above his peers in the good direction.
+  const good = (m, z) => z == null ? null : m.invert ? -z : z
+  const ranked = index.metrics.map((m, k) => ({ m, k, g: good(m, R.z[k]), v: S?.v?.[k] ?? null, pc: S?.pct?.[k] ?? null })).filter(x => x.g != null).sort((a, b) => b.g - a.g)
+  const pctGood = x => x.pc == null ? null : x.m.invert ? 100 - x.pc : x.pc
+  const val = x => x.v == null ? null : `${x.v.toFixed(x.m.dp)}${x.m.unit === '%' ? '%' : x.m.unit === 'per 90' ? ' per 90' : ''}`
+  const strengths = ranked.slice(0, 5), lows = ranked.slice(-2).reverse()
+  const topDim = dims.map((dm, k) => ({ dm, k, pc: dimPct[k] })).filter(x => x.pc != null).sort((a, b) => b.pc - a.pc)
+  const shots = S?.shots || []
+  const small = R.min < index.refMinutes
+  return {
+    eyebrow: 'Player breakdown',
+    headline: `${R.name}, ${R.season}: ${topDim[0] ? `${ordinal(topDim[0].pc)} percentile for ${topDim[0].dm.label.toLowerCase()}` : 'statistical profile'}${topDim[1] ? `, ${ordinal(topDim[1].pc)} for ${topDim[1].dm.label.toLowerCase()}` : ''}`,
+    dek: `${R.name} (${R.club}, ${seasonTag(R)}, ${R.min.toLocaleString('en-GB')} minutes${R.age ? `, age ${R.age}` : ''}) against the other ${popText}. Every number is relative to that league and season.`,
+    assumptions: [p.season && !exact ? `${R.name} has no ${p.season} season in our data; used ${R.season}.` : !p.season ? `Used ${R.season}, his latest complete season with ${index.refMinutes}+ minutes.` : null].filter(Boolean),
+    confidence: { level: small ? 'low' : 'medium', text: small ? `Only ${R.min} minutes: percentiles from a small sample can move a long way.` : `A full season of ${R.min.toLocaleString('en-GB')} minutes, compared with ${pop.length} regulars in the same league and season.` },
+    blocks: [
+      block.stats([
+        topDim[0] && { label: topDim[0].dm.label, value: ordinal(topDim[0].pc), note: 'percentile' },
+        { label: 'Goals + assists', value: R.goals + R.assists, note: `${R.goals} g, ${R.assists} a` },
+        { label: 'Minutes', value: R.min.toLocaleString('en-GB'), note: `${S?.apps ?? '–'} apps` },
+        strengths[0] && { label: strengths[0].m.label, value: val(strengths[0]) ?? fmtZ(strengths[0].g), note: pctGood(strengths[0]) != null ? `${ordinal(pctGood(strengths[0]))} pct` : 'vs peers' },
+      ]),
+      block.findings([
+        ...strengths.slice(0, 3).map(x => `${x.m.label}: ${val(x) ?? 'n/a'}${pctGood(x) != null ? `, ${ordinal(pctGood(x))} percentile` : ''} (${fmtZ(x.g)} against the league-season average regular).`),
+        lows.length ? `Least of: ${list(lows.map(x => x.m.label.toLowerCase()))}, relative to peers. For many roles that is by design.` : null,
+      ], 'What stands out'),
+      block.figure({ type: 'fingerprint', dims, a: dimZ, names: [R.name] }, {
+        eyebrow: 'Shape', title: `${surname(R.name)}’s six-dimension fingerprint`, subtitle: `Against ${popText}. Dashed ring: average regular.`,
+        explain: { measure: 'Each spoke averages the standard scores of the stats in that dimension.', population: popText, limits: 'Describes how he played, not how good he is.' },
+      }),
+      block.figure({ type: 'ranked', items: dims.map((dm, k) => ({ id: dm.key, label: dm.label, value: dimPct[k] ?? 0, display: dimPct[k] == null ? 'n/a' : ordinal(dimPct[k]) })).sort((a, b) => b.value - a.value), fmt: 'n0', max: 100, numbered: false }, {
+        eyebrow: 'Percentiles', title: 'Dimension by dimension', subtitle: `Percentile among ${popText}.`,
+        explain: { measure: 'Where his dimension score ranks among the regulars of the same league-season.', units: 'Percentile, 0 to 100.' },
+      }),
+      block.figure({ type: 'distRows', names: [short(R)], rows: strengths.map(x => ({ key: x.m.key, label: x.m.label, values: zColumn(pop, x.k), a: R.z[x.k], fmt: 'z', invert: x.m.invert })) }, {
+        eyebrow: 'Strengths', title: 'Where he sits among his peers', subtitle: `His five strongest stats against ${popText}.`,
+        explain: { measure: 'Standard score against the league-season average regular.', units: 'Standard deviations; percentile on the right.' },
+      }),
+      shots.length >= 8 && block.figure({ type: 'shotmap', shots, name: R.name }, {
+        eyebrow: 'Shot map', title: `Every ${surname(R.name)} shot, ${R.season}`, subtitle: `${shots.length} shots, ${shots.filter(s => s[3] === 'g').length} goals. Bigger dot: better chance (xG).`,
+        explain: { measure: 'Shot locations from match event data.', limits: 'xG is a model estimate of chance quality.' },
+      }),
+    ].filter(Boolean),
+    method: ['Every stat is a standard score against the regulars of the player’s own league and season; dimensions average related stats.'],
+    limits: ['League matches only. Off-the-ball work, pressing and positioning aren’t in the data.'],
+    related: [`Who was ${R.name}’s closest statistical match?`, `How has ${R.name} developed?`],
+    links: [{ label: `${R.name}’s full profile`, to: playerPath(R, R.skey) }],
+    controls: [],
+    source: SOURCE,
+  }
+}

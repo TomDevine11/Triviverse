@@ -80,7 +80,7 @@ export default function Ask() {
       {!q && <Suggestions onAsk={ask} />}
       {loading && <Thinking q={q} />}
       {!loading && result.it && <Understood it={result.it} />}
-      {!loading && result.report && <Report report={result.report} question={q} onAsk={ask} onControl={onControl} />}
+      {!loading && result.report && <Report report={result.report} plan={result.it?.plan} question={q} onAsk={ask} onControl={onControl} />}
       {!loading && result.unanswerable && <Unanswerable u={result.unanswerable} q={q} onAsk={ask} />}
       {!loading && result.error && <Unanswerable u={{ reason: 'Something went wrong while running that analysis. Try rephrasing, or one of these.', suggestions: SUGGESTIONS[0].items.slice(0, 3) }} q={q} onAsk={ask} />}
       {q && <RecentQuestions current={q} onAsk={text => navigate(askPath(text))} />}

@@ -22,6 +22,7 @@ const IN_PLAYERS = /^\/scout-lab\/(players|similar|types|explore)(\/|$)/
 const IN_TEAMS = /^\/scout-lab\/teams(\/|$)/
 const IN_RECRUIT = /^\/scout-lab\/recruitment(\/|$)/
 const IN_ASK = /^\/scout-lab\/ask(\/|$)/
+const IN_STUDIO = /^\/scout-lab\/studio(\/|$)/
 const RECRUIT_TOOLS = [['/scout-lab/recruitment', 'Overview', true], ['/scout-lab/recruitment/replace', 'Replacements'], ['/scout-lab/recruitment/younger', 'Younger versions'],
   ['/scout-lab/recruitment/market', 'Market'], ['/scout-lab/recruitment/squad', 'Squad audit'], ['/scout-lab/recruitment/shortlist', 'Shortlist']]
 
@@ -30,7 +31,7 @@ export function LabChrome({ index }) {
   const { pathname } = useLocation()
   const [clubs, setClubs] = useState(null)
   useEffect(() => { loadClubs().then(setClubs).catch(() => {}) }, [])
-  const section = IN_PLAYERS.test(pathname) ? 'players' : IN_TEAMS.test(pathname) ? 'teams' : IN_RECRUIT.test(pathname) ? 'recruit' : IN_ASK.test(pathname) ? 'ask' : 'discover'
+  const section = IN_PLAYERS.test(pathname) ? 'players' : IN_TEAMS.test(pathname) ? 'teams' : IN_RECRUIT.test(pathname) ? 'recruit' : IN_ASK.test(pathname) ? 'ask' : IN_STUDIO.test(pathname) ? 'studio' : 'discover'
   const tab = active => `relative px-3 h-btn inline-flex items-center rounded-lg text-title font-semibold whitespace-nowrap transition-colors duration-fast ${FOCUS} ${active ? 'text-primary after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-brand-bright' : 'text-muted hover:text-primary'}`
   const sub = ({ isActive }) => `px-2.5 h-btn-sm inline-flex items-center rounded-md text-caption font-semibold whitespace-nowrap transition-colors duration-fast ${FOCUS} ${isActive ? 'bg-brand-tint text-primary' : 'text-muted hover:text-primary'}`
   return (
@@ -46,6 +47,7 @@ export function LabChrome({ index }) {
       <nav aria-label="Scout Lab" className="order-3 lg:order-none w-full lg:w-auto flex items-center gap-1 -mx-3 lg:mx-0 overflow-x-auto">
         <Link to="/scout-lab" aria-current={section === 'discover' ? 'page' : undefined} className={tab(section === 'discover')}>Discover</Link>
         <Link to="/scout-lab/ask" aria-current={section === 'ask' ? 'page' : undefined} className={tab(section === 'ask')}><span className="inline-flex items-center gap-1.5"><svg aria-hidden="true" className="w-3.5 h-3.5 text-brand-bright" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="9" cy="9" r="6" /><path d="m14 14 4 4" /></svg>Ask</span></Link>
+        <Link to="/scout-lab/studio" aria-current={section === 'studio' ? 'page' : undefined} className={tab(section === 'studio')}>Studio</Link>
         <Link to="/scout-lab/similar" aria-current={section === 'players' ? 'true' : undefined} className={tab(section === 'players')}>Players</Link>
         <Link to="/scout-lab/teams" aria-current={section === 'teams' ? 'true' : undefined} className={tab(section === 'teams')}>Teams</Link>
         <Link to="/scout-lab/recruitment" aria-current={section === 'recruit' ? 'true' : undefined} className={tab(section === 'recruit')}>Recruitment</Link>
