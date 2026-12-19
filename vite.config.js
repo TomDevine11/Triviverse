@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import scoutLabAiDev from './scripts/scout-lab/ask-ai-dev.mjs'
 
 // https://vite.dev/config/
 
@@ -10,7 +11,8 @@ const WORKER = {
   configure: (proxy) => proxy.on('proxyReq', (req, incoming) => req.setHeader('x-forwarded-host', incoming.headers.host || '')),
 }
 export default defineConfig({
-  plugins: [react()],
+  // scoutLabAiDev: Ask Scout Lab's AI reading, dev server only and off unless SCOUTLAB_AI=1.
+  plugins: [react(), scoutLabAiDev()],
   server: {
     // The social layer's Worker (`wrangler dev`, see scripts/dev-social.mjs):
     // API, share pages and generated share images. Static /og/*.png stay local.

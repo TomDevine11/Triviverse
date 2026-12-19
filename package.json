@@ -77,6 +77,8 @@
     "social-smoke": "node scripts/social-smoke.mjs",
     "scout-lab-growth": "node scripts/seo/scout-lab-growth.mjs",
     "scout-lab-ideas": "node scripts/scout-lab/ideas.mjs",
+    "dev:ask-ai": "SCOUTLAB_AI=1 vite --open /scout-lab/ask",
+    "ask-ai-eval": "node scripts/scout-lab/ask-ai-eval.mjs",
     "social-metrics": "node scripts/social-metrics.mjs",
     "build:postcards": "node scripts/geography/build-postcards.mjs",
     "build:geography-places": "node scripts/geography/build-places.mjs",

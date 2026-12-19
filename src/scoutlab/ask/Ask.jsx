@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { FOCUS } from '../kit'
-import { LEAGUES } from '../lab'
+import { LEAGUES, loadIndex } from '../lab'
 import { INTENT_BY_KEY, execute, interpret } from './intents'
 import { applyControl, browserContext, history, loadCatalog, overridesFrom } from './runtime'
 import Report from './Report'
@@ -10,6 +10,45 @@ import { track } from '../../utils/analytics'
 
 // /scout-lab/ask: type a football question, get an analytical report built from the data.
 // The pipeline is deterministic and runs in the browser: parse → plan → analysis → report.
+//
+// Test phase (dev server only): `npm run dev:ask-ai` adds an AI reading of the question. When
+// the rule-based reader can't place a question (or "Always" is on), Claude Haiku reads it on
+// this machine through the Claude Code CLI and returns a plan; the same engine runs it. None of
+// it exists in a production build: AI_DEV is false there and ./ai is never imported.
+const AI_DEV = import.meta.env.DEV
+const ALWAYS_KEY = 'scoutlab.ai.always'
+
+function useAiStatus() {
+  const [s, setS] = useState(null)
+  useEffect(() => {
+    if (!AI_DEV) return
+    fetch('/__scoutlab-ai/status').then(r => r.ok ? r.json() : null).then(setS).catch(() => setS(null))
+  }, [])
+  return s
+}
+
+/**
+ * A rule-based reading that visibly drops part of the question: a one-stat ranking for a
+ * question naming several stats, a club, a specific role, or "young" with no age. The AI
+ * re-reads these in the test phase.
+ */
+function halfRead(it) {
+  const p = it.parsed
+  if (!p || !it.plan || it.plan.intent !== 'players.rank') return false
+  return p.metrics.length > 1 || p.clubs.length > 0 || (p.cues.has('young') && p.maxAge == null) || p.positions.some(x => !['midfield', 'defence', 'attack'].includes(x.label))
+}
+
+/** One AI reading: the model's structured reading of the question, turned into a plan. */
+async function aiPlan(q, cat) {
+  const t0 = performance.now()
+  const res = await fetch('/__scoutlab-ai/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q }) })
+  const j = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(j.error || `AI reading failed (${res.status})`)
+  const [{ planFromAi }, { describeQuery }, index] = await Promise.all([import('./ai'), import('./query'), loadIndex()])
+  const r = planFromAi(j.ai, q, cat, index)
+  const chips = r.plan?.intent === 'players.query' ? describeQuery(r.plan.params, index) : r.plan ? [['Analysis', INTENT_BY_KEY[r.plan.intent]?.label]] : []
+  return { ...r, ai: { reading: r.reading ?? j.ai?.reading, chips, ms: j.ms ?? Math.round(performance.now() - t0), today: j.today, cap: j.cap, raw: j.ai } }
+}
 
 
 /** The question box: used large on the Ask page and on Discover. */
@@ -37,6 +76,9 @@ export default function Ask() {
   const key = sp.toString()
   const [result, setResult] = useState({ key: null })
   const top = useRef(null)
+  const aiStatus = useAiStatus()
+  const aiOn = AI_DEV && !!aiStatus?.enabled
+  const [always, setAlways] = useState(() => AI_DEV && typeof localStorage !== 'undefined' && localStorage.getItem(ALWAYS_KEY) === '1')
 
   useEffect(() => {
     if (!q) return
@@ -45,27 +87,42 @@ export default function Ask() {
       try {
         const cat = await loadCatalog()
         const prev = after ? interpret(after, cat) : null
-        const it = interpret(q, cat, prev?.plan ?? null)
-        if (it.unanswerable) { track('scoutlab_ask', { intent: 'unanswerable' }); return live && setResult({ key, it, unanswerable: it.unanswerable }) }
+        let it = interpret(q, cat, prev?.plan ?? null)
+        let ai = null
+        // Test phase: the AI reads questions the rules couldn't place (but not ones the rules
+        // already know the data can't answer) or only half-read, or every question when
+        // "Always" is on.
+        if (aiOn && (always || (it.unanswerable && !it.parsed?.unsupported) || halfRead(it))) {
+          try {
+            const r = await aiPlan(q, cat)
+            ai = r.ai
+            it = r.plan ? { plan: r.plan, ai: true } : { unanswerable: r.unanswerable, ai: true }
+          } catch (e) {
+            ai = { error: String(e.message || e) }
+          }
+          if (!live) return
+        }
+        if (it.unanswerable) { track('scoutlab_ask', { intent: 'unanswerable' }); return live && setResult({ key, it, ai, unanswerable: it.unanswerable }) }
         let params = it.plan.params
         for (const [k, v] of overridesFrom(sp)) params = applyControl(params, k, v)
         const out = await execute({ ...it.plan, params }, browserContext)
         if (!live) return
         if (out.report) history.push(q)
         track('scoutlab_ask', { intent: out.report ? it.plan.intent : 'no_data' })
-        setResult({ key, it: { ...it, plan: { ...it.plan, params } }, ...out })
+        setResult({ key, it: { ...it, plan: { ...it.plan, params } }, ai, ...out })
       } catch (e) {
         if (live) setResult({ key, error: String(e?.message || e) })
       }
     })()
     return () => { live = false }
-  }, [key, q, after, sp])
+  }, [key, q, after, sp, aiOn, always])
 
   useEffect(() => { if (q) document.title = `${q} | Ask Scout Lab | Triviverse` }, [q])
 
   const ask = text => { navigate(askPath(text, q || null)); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })) }
   const onControl = (k, v) => { const next = new URLSearchParams(sp); if (v === '') next.set(`p.${k}`, ''); else next.set(`p.${k}`, v); setSp(next, { preventScrollReset: true }) }
   const loading = q && result.key !== key
+  const toggleAlways = () => { const v = !always; setAlways(v); try { localStorage.setItem(ALWAYS_KEY, v ? '1' : '0') } catch { /* private mode */ } setResult({ key: null }) }
 
   return (
     <div ref={top} className="scroll-mt-4">
@@ -76,12 +133,14 @@ export default function Ask() {
           <p className="mt-4 text-body-lg text-secondary max-w-[60ch]">Type a question about players, teams or the transfer market. Scout Lab works out what you mean, runs the analysis on league data (Premier League since 2015/16, the other four big leagues since 2020/21) and writes a report with the charts to back it up.</p>
         </>}
         <div className={q ? '' : 'mt-7'}><AskBox key={q} initial={q} after={q || null} autoFocus={!q} size={q ? 'md' : 'lg'} /></div>
-        {!q && <p className="mt-3 text-caption text-muted">No AI model: your question is matched to analyses Scout Lab can run, the work happens in your browser, and every number comes straight from the data.</p>}
+        {!q && !aiOn && <p className="mt-3 text-caption text-muted">No AI model: your question is matched to analyses Scout Lab can run, the work happens in your browser, and every number comes straight from the data.</p>}
+        {aiOn && <AiTestBar status={result.ai?.today ? { ...aiStatus, today: result.ai.today } : aiStatus} always={always} onToggle={toggleAlways} />}
       </section>
 
       {!q && <Suggestions onAsk={ask} />}
-      {loading && <Thinking q={q} />}
-      {!loading && result.it && <Understood it={result.it} />}
+      {loading && <Thinking q={q} ai={aiOn && always} />}
+      {!loading && result.ai && <AiReading ai={result.ai} />}
+      {!loading && result.it && !result.it.ai && <Understood it={result.it} />}
       {!loading && result.report && <Report report={result.report} plan={result.it?.plan} question={q} onAsk={ask} onControl={onControl} />}
       {!loading && result.unanswerable && <Unanswerable u={result.unanswerable} q={q} onAsk={ask} />}
       {!loading && result.error && <Unanswerable u={{ reason: 'Something went wrong while running that analysis. Try rephrasing, or one of these.', suggestions: SUGGESTIONS[0].items.slice(0, 3) }} q={q} onAsk={ask} />}
@@ -103,11 +162,44 @@ function Suggestions({ onAsk }) {
   )
 }
 
-function Thinking({ q }) {
+/** Dev-only: the test-phase switch and today's count. */
+function AiTestBar({ status, always, onToggle }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-dashed border-brand-bright/50 bg-brand-tint/40 px-4 py-2.5 text-caption">
+      <span className="font-black tracking-[0.12em] uppercase text-brand-bright">AI reading · test</span>
+      <span className="text-secondary">Local only. Claude Haiku reads the questions the rules can’t place or only half-read; every number still comes from the engine.</span>
+      <label className="ml-auto inline-flex items-center gap-2 text-secondary cursor-pointer">
+        <input type="checkbox" checked={always} onChange={onToggle} className="accent-[var(--color-brand,#7c3aed)]" />
+        Use AI for every question
+      </label>
+      {status && <span className="text-muted tabular-nums">{status.today} of {status.cap} today</span>}
+    </div>
+  )
+}
+
+/** Dev-only: how the AI read the question, as a sentence and as the plan's pieces. */
+function AiReading({ ai }) {
+  if (ai.error) return <p className="pb-6 text-caption text-warn">AI reading failed, so the rule-based reader answered: {ai.error}</p>
+  return (
+    <div className="pb-6" aria-label="How the AI read the question">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-[0.7rem] font-black tracking-[0.14em] uppercase text-brand-bright">AI read this as</span>
+        <span className="text-body text-primary">{ai.reading}</span>
+        <span className="text-caption text-muted tabular-nums">{(ai.ms / 1000).toFixed(1)} s{ai.today ? ` · ${ai.today} of ${ai.cap} today` : ''}</span>
+      </div>
+      {ai.chips?.length > 0 && <div className="flex flex-wrap items-center gap-1.5 pt-2">
+        {ai.chips.map(([k, v]) => <span key={`${k}${v}`} className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-border bg-surface text-caption"><span className="text-muted">{k}</span><b className="text-primary font-semibold">{v}</b></span>)}
+      </div>}
+      <details className="pt-2 text-caption text-muted"><summary className="cursor-pointer hover:text-secondary">The AI’s raw reading</summary><pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-board p-3 text-[11px] leading-snug text-secondary">{JSON.stringify(ai.raw, null, 2)}</pre></details>
+    </div>
+  )
+}
+
+function Thinking({ q, ai = false }) {
   return (
     <div className="py-16 text-center" role="status" aria-live="polite">
       <div className="lab-dots inline-flex gap-1.5 pb-4" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} className="w-2.5 h-2.5 rounded-full bg-brand-bright" />)}</div>
-      <p className="text-body-lg text-secondary">Reading the question and running the numbers…</p>
+      <p className="text-body-lg text-secondary">{ai ? 'The AI is reading the question, then the engine runs the numbers…' : 'Reading the question and running the numbers…'}</p>
       <p className="text-caption text-muted pt-1 max-w-[50ch] mx-auto">“{q}”</p>
     </div>
   )
