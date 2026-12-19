@@ -12,6 +12,7 @@ import { parse } from './parse'
 import { atAgeReport, compareReport, developmentReport, improvedReport, outlierReport, profileReport, rankReport, similarReport } from './playerReports'
 import { teamChangeReport, teamCompareReport, teamHalvesReport, teamLuckReport, teamSimilarReport, teamStyleReport, teamsUnusualReport } from './teamReports'
 import { marketReport, signReport } from './recruitReports'
+import { queryReport } from './query'
 
 const has = (p, ...cues) => cues.some(c => p.cues.has(c))
 const nPlayers = p => p.players.length, nClubs = p => p.clubs.length
@@ -104,6 +105,13 @@ export const INTENTS = [
     key: 'team.style', label: 'Playing style', needs: ['teams'], run: teamStyleReport,
     score: p => nClubs(p) >= 1 && nPlayers(p) === 0 ? 1 + (has(p, 'style') ? 1.5 : 0) + (has(p, 'scoring') ? 1.5 : 0) : 0,
     plan: p => ({ tid: p.clubs[0].club.id, seasons: seasons(p), peak: has(p, 'peak'), scoring: has(p, 'scoring'), noNine: /without (a )?(traditional |real |proper |recognised |recognized )?(number 9|no 9|nine|striker|centre forward)/.test(p.raw.toLowerCase().replace(/[-.]/g, ' ')) }),
+  },
+  {
+    // The general filter-and-rank. The rule-based reader never picks it (score 0): plans for it
+    // come from the AI reading of a question (ai.js, local test phase).
+    key: 'players.query', label: 'Custom query', needs: ['index', 'recruit'], run: queryReport,
+    score: () => 0,
+    plan: () => ({}),
   },
 ]
 export const INTENT_BY_KEY = Object.fromEntries(INTENTS.map(i => [i.key, i]))

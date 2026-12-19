@@ -60,3 +60,6 @@ playwright-report/
 
 # Old Scout Lab raw source files (retired Wyscout pipeline)
 data/scout-lab/raw/
+
+# Ask Scout Lab AI reading test log (local only)
+.scoutlab-ai/

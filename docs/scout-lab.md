@@ -199,3 +199,32 @@ this use). Tests: `test/scoutlab-studio.test.js`, `e2e/scout-lab-studio.spec.js`
 ## Launch and growth
 
 Launched 2026-12-18. Generated player, similar and club pages, crawler policy, share images, analytics and the growth report are described in [scout-lab-growth.md](scout-lab-growth.md). Post ideas: `npm run scout-lab-ideas` → `docs/scout-lab-ideas.md`.
+
+## Ask: AI reading (test phase, local only)
+
+Started 2026-12-19 at Tom's request: try whether an AI reading of questions lets Ask answer
+almost anything the data can, without any production cost or API account.
+
+- **How it works.** The language model only *reads* the question. It returns a structured
+  reading: a ready-made analysis plus players, clubs, seasons and filters, or a custom query.
+  `src/scoutlab/ask/ai.js` turns that into the same plan the rule-based parser makes,
+  resolving every name against our catalogue, and the engine runs it. The model never sees
+  the data and never produces a number.
+- **The general query.** `src/scoutlab/ask/query.js` (intent `players.query`) can:
+  - filter by season or "any season", league, position group, playing role, age, club and minutes;
+  - set stat conditions (percentile against peers, or exact totals);
+  - rank by one stat's exact value, or by a blend of percentiles;
+  - top up short lists with near-fits, labelled with the condition each misses.
+- **Where it runs.** `npm run dev:ask-ai` starts the dev server with the reading switched on
+  (`SCOUTLAB_AI=1`).
+  - **Model.** Claude Haiku via `claude -p`, on Tom's signed-in Claude Code subscription:
+    no API key, and no bill beyond the subscription.
+  - **Limits.** There is a daily cap of 150 readings (`SCOUTLAB_AI_CAP`). Readings are only
+    accepted from the local page. Every call is logged to `.scoutlab-ai/log.jsonl` (git-ignored).
+  - **When the AI takes over.** It reads questions the rules can't place or only half-read.
+    The "Use AI for every question" switch sends every question to it.
+- **Evaluation.** `npm run ask-ai-eval` runs 22 test questions end to end (one Haiku call each).
+  First run: 15 reports and 6 honest refusals, one prompt gap, since fixed.
+- **Not in production.** `import.meta.env.DEV` gates it. The built bundle contains neither the
+  prompt nor the endpoint (checked). Going live would mean a server endpoint, an API key, rate
+  limits and a spending cap, which is Tom's decision.
